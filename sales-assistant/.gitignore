@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+# Lokale bedrijfsgegevens: nooit in de (openbare) repository
+data/
+server/config/catalogus.json
+test-results/

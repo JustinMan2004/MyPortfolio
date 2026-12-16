@@ -1,0 +1,6 @@
+{
+  "_toelichting": "Voorbeeldformaat. Kopieer naar catalogus.json (staat in .gitignore) en vul met de echte catalogus van Jan Zandbergen. Zet de echte catalogus nooit in de openbare repository. De app verzint geen producten: zonder catalogus wordt er geen productadvies gegeven.",
+  "bron": "",
+  "geraadpleegd": "",
+  "artikelen": []
+}
