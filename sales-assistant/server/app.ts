@@ -374,7 +374,7 @@ export function createApp(cfg: AppConfig, store: Store, opts: { catalog?: Catalo
   /** De 20 leads uit de Make-run van 2 december 2026, met de beoordeling die Make toen gaf. */
   api.post('/import/make-run', (req, res) => {
     const o = uid(req);
-    let data: { leads: { externalId: string; company: Partial<CompanyFields>; classification: unknown; make_result: any; beoordeeldOp: string }[] };
+    let data: { leads: { externalId: string; company: Partial<CompanyFields>; classification: unknown; make_result: any; beoordeeldOp: string; profiel?: Record<string, string> }[] };
     try { data = JSON.parse(fs.readFileSync(path.resolve(process.env.MAKE_RUN_FILE || 'server/config/make-run-2026-12-02.json'), 'utf8')); }
     catch { return res.status(500).json({ error: 'Het bestand met de Make-resultaten is niet gevonden.' }); }
     const batch = newId();
@@ -388,6 +388,21 @@ export function createApp(cfg: AppConfig, store: Store, opts: { catalog?: Catalo
       log(o, lead.id, 'import', 'Geïmporteerd uit de leadbeoordelaar in Make (run van 2 december 2026).');
       const fresh = store.get<Lead>('leads', o, lead.id)!;
       assessments.recordMakeRun(fresh, { classification: row.classification, make_result: row.make_result }, row.beoordeeldOp);
+      // Openbare bedrijfsinformatie (officiële websites/handelsregister) pas ná de Make-run toevoegen,
+      // zodat de beoordeling van 2 december blijft zoals Make hem kreeg.
+      const pr = row.profiel;
+      if (pr) {
+        const cur = store.get<Lead>('leads', o, lead.id)!;
+        const keys = ['website', 'plaats', 'adres', 'omschrijving', 'assortiment', 'verkoopkanalen'] as const;
+        const comp = { ...cur.company };
+        const her = { ...cur.herkomst };
+        for (const k of keys) if (pr[k] && !comp[k]) { comp[k] = str(pr[k], 500); her[k] = 'openbaar'; }
+        const crm = { ...cur.crm, algemeenTelefoon: str(pr.algemeenTelefoon, 60), algemeenEmail: str(pr.algemeenEmail, 120) };
+        if (crm.algemeenTelefoon) her.algemeenTelefoon = 'openbaar';
+        if (crm.algemeenEmail) her.algemeenEmail = 'openbaar';
+        store.update<Lead>('leads', o, lead.id, { company: comp, crm, herkomst: her });
+        if (pr.bronProfiel) log(o, lead.id, 'onderzoek', `Bedrijfsinformatie aangevuld uit openbare bron: ${str(pr.bronProfiel, 200)}.`);
+      }
       created.push(lead.id);
     }
     res.json({ batchId: batch, created: created.length, createdIds: created, skipped });

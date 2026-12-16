@@ -23,6 +23,10 @@ describe('Leads uit de Make-run van 2 december 2026', () => {
       expect(l.assessment?.makeResult?.score, naam).toBe(score);
     }
     expect(leads.every((l) => !/Afwijking/.test(l.assessmentStatusReason))).toBe(true);
+    const tg = leads.find((l: any) => l.company.bedrijfsnaam === 'Transgourmet Ibérica');
+    expect(tg.crm.algemeenEmail).toBe('sac@transgourmet.es');
+    expect(tg.crm.contactpersoon).toBe('');
+    expect(tg.company.omschrijving).not.toBe('');
     const again = await c.post('/api/import/make-run', {});
     expect(again.body.created).toBe(0);
     expect(again.body.skipped.length).toBe(20);
