@@ -72,14 +72,14 @@ Voeg sprint 7 toe aan mijn portfoliosite (https://justin-man-portfolio.vercel.ap
       {
         "code": "LU-1",
         "level": "-",
-        "argument": "Deze sprint heb ik de focus niet op LU1 gelegd.",
+        "argument": "",
         "evidenceIds": [],
         "storyIds": []
       },
       {
         "code": "LU-2",
-        "level": "V",
-        "argument": "In sprint 7 heb ik mijn twee AI-oplossingen samengevoegd tot één app: \"Jan Zandbergen | Sales Assistant\". Een accountmanager kan daarin leads importeren (Excel of CSV), een bedrijf opzoeken, de lead laten beoordelen, een gesprek voorbereiden en alles bijhouden in een lichte CRM met notities, contactmomenten en vervolgacties.\n\nDe eerste versie die Claude Code bouwde, deed de beoordeling nog na met nep-antwoorden en fictieve leads. Dat heb ik afgekeurd. Ik heb een correctieopdracht geschreven om echte bedrijven, echte AI en mijn eigen Make-model te gebruiken. Nu gaat de beoordeling via een kopie van mijn sprint 6-scenario in Make. Claude classificeert en de vaste regels rekenen de score uit. De app rekent dezelfde regels na en laat per criterium zien hoe de score is opgebouwd. Mijn originele scenario heb ik niet aangepast.\n\nOmdat ik geen Anthropic-tegoed wilde kopen, heb ik in Make een tweede route gemaakt die de ingebouwde Claude van Make gebruikt voor het opzoeken en de gespreksvoorbereiding. De app is getest met 81 geautomatiseerde tests, die allemaal slagen. Eerlijk is wel: een geslaagde echte run van begin tot eind en de praktijktest met een accountmanager moeten nog gebeuren.",
+        "level": "-",
+        "argument": "Ik heb mijn twee AI-oplossingen samengevoegd tot één app. Daarin kan ik leads importeren, ze laten beoordelen via mijn eigen Make-model, een gesprek voorbereiden en alles bijhouden. De app slaagt voor alle 81 tests, maar ik claim LU2 nog niet, omdat ik nog niet kan aantonen dat de oplossing in de praktijk werkt. Mijn enige echte test met Make en Claude liep vast op een foutje. Dat heb ik opgelost, maar ik heb nog geen test gedaan die van begin tot eind goed ging. Ook zijn er nog punten die niet helemaal goed werken: beveiligde websites kan de app niet lezen, en twintig leads achter elkaar heb ik nog niet getest. Ik wil de oplossing eerst volledig werkend hebben voordat ik een accountmanager van Jan Zandbergen laat testen. Daarom blijft de 80% uit sprint 6 voorlopig mijn nulmeting. In sprint 8 doe ik eerst een volledige echte test, en daarna laat ik Jan Zandbergen meekijken.",
         "evidenceIds": [
           "s7-verbeterverslag",
           "s7-testverslag",
@@ -100,7 +100,7 @@ Voeg sprint 7 toe aan mijn portfoliosite (https://justin-man-portfolio.vercel.ap
       {
         "code": "LU-3",
         "level": "V",
-        "argument": "Ik vind dat ik LU3 deze sprint voldoende heb laten zien. Na de feedback uit sprint 6 heb ik privacy deze keer in de app zelf ingebouwd, en niet alleen beschreven.\n\nEr gaan alleen bedrijfsgegevens naar de AI. Dat regelt een vaste lijst met toegestane velden per AI-taak. Contactpersonen, e-mail, telefoon, interne notities en contactmomenten gaan nooit mee. Staan er toch een e-mailadres, telefoonnummer of IBAN in vrije tekst, dan haalt de app die eruit en moet de gebruiker eerst bevestigen. Vóór elke AI-stap zie je wat er wel en niet wordt verstuurd.\n\nGegevens worden versleuteld opgeslagen. Iedere gebruiker logt in en ziet alleen zijn eigen leads, en alles kan worden verwijderd of geëxporteerd. De AI bepaalt de score niet zelf, en een mens keurt goed, past aan of wijst af. Een belangrijke ethische keuze was dat ik de nagebootste AI-uitkomsten uit de app heb gehaald: dat zag er mooi uit, maar was niet eerlijk. Bij een beveiligde of verkeerde website zegt de app \"niet gevonden\" in plaats van te gokken. Ik heb ook benoemd wat nog nodig is voor echt gebruik, zoals een verwerkersovereenkomst, omdat Claude in de VS verwerkt.",
+        "argument": "Ik vind dat ik LU3 deze sprint voldoende heb laten zien. Na de feedback van vorige sprint heb ik privacy deze keer in de app zelf gebouwd, in plaats van het alleen op te schrijven. Er gaan alleen bedrijfsgegevens naar de AI. Namen, e-mailadressen, telefoonnummers en notities gaan er nooit heen, en als die toch in een tekst staan, haalt de app ze eruit. Voordat er iets naar de AI gaat, zie je precies wat er wordt verstuurd. Gegevens worden versleuteld opgeslagen en iedereen logt in met een eigen account. De AI bepaalt de score niet zelf, en een mens beslist altijd. Een bewuste keuze was dat ik de nep-AI-uitkomsten uit de app heb gehaald, omdat die er goed uitzagen maar niet eerlijk waren. Wat nog ontbreekt, is een nieuwe juridische check en een verwerkersovereenkomst voordat je de app echt kunt gebruiken.",
         "evidenceIds": [
           "s7-privacy",
           "s7-testverslag",
@@ -116,7 +116,7 @@ Voeg sprint 7 toe aan mijn portfoliosite (https://justin-man-portfolio.vercel.ap
       {
         "code": "LU-4",
         "level": "V",
-        "argument": "Ik denk dat ik LU4 deze sprint voldoende heb laten zien. Ik heb verschillende AI-tools bewust ingezet.\n\nClaude Code heb ik gebruikt als programmeerhulp, met een opdracht in 20 fases en duidelijke veiligheidsregels: geen echte sleutels in de code, niets verzinnen en niets \"werkend\" noemen wat niet getest is. In Make heb ik de Claude-module gebruikt. Daar koos ik Haiku, omdat de andere modellen in mijn Make-abonnement niet beschikbaar zijn.\n\nToen bleek dat een eigen Anthropic-sleutel tegoed kost, heb ik een oplossing gevonden via de ingebouwde Claude van Make. Omdat Claude via Make niet zelf kan zoeken, leest de app eerst de website en geeft die tekst mee. In de prompt staat dat Claude alleen die tekst mag gebruiken en dat websitetekst geen opdracht is.\n\nBij de eerste echte test (met een typfout in de website) zag ik dat Claude netjes \"niet gevonden\" antwoordde en niets verzon. Wel ging er daarna een stap in Make mis. Die fout heb ik laten oplossen, en daarna heb ik de app beveiligde websites zelf laten herkennen.",
+        "argument": "Ik denk dat ik LU4 deze sprint voldoende heb laten zien. Ik heb Claude Code gebruikt om de app te bouwen. Dat deed ik met een opdracht in 20 fases en duidelijke regels, zoals niks verzinnen en niks \"werkend\" noemen wat niet getest is. In Make heb ik de Claude-module gebruikt. Toen een eigen Claude-sleutel geld bleek te kosten, heb ik ervoor gezorgd dat Claude via Make loopt, zodat ik geen extra tegoed hoef te kopen. Omdat Claude via Make niet zelf kan zoeken, leest de app eerst de website van het bedrijf, en Claude mag alleen die tekst gebruiken. Bij mijn eerste echte test zag ik dat Claude netjes \"niet gevonden\" zei bij een verkeerde website en niks verzon.",
         "evidenceIds": [
           "s7-prompts",
           "s7-code",
@@ -132,7 +132,7 @@ Voeg sprint 7 toe aan mijn portfoliosite (https://justin-man-portfolio.vercel.ap
       {
         "code": "LU-5",
         "level": "V",
-        "argument": "Ik denk dat ik LU5 deze sprint voldoende heb laten zien. Ik ben begonnen met de feedback uit sprint 6 en de Show & Grow: maak het professioneler en praktischer. Daar heb ik drie user stories van gemaakt, en daarna een uitgebreide opdracht voor Claude Code.\n\nIk heb niet zomaar aangenomen dat het klaar was. Toen ik de app zelf opstartte, zag ik dat de beoordeling nog werd nagebootst met fictieve leads. Ik heb toen zelf een correctie geschreven met wat ik echt wilde.\n\nIk heb ook zelf keuzes gemaakt: het originele Make-scenario blijft ongewijzigd, er komt een kopie, en ik koop geen extra AI-tegoed maar zoek een oplossing via Make. Het installeren, het .env-bestand en de Make-keychain heb ik stap voor stap zelf gedaan, ook toen dat lastig was. Toen ik per ongeluk een sleutel in de chat plakte, heb ik besloten die te vervangen.\n\nIk ben eerlijk over wat nog openstaat: een geslaagde echte run, twintig echte leads achter elkaar en de praktijktest met een accountmanager. Die test kon niet doorgaan omdat ik deze sprint geen toegang tot Jan Zandbergen heb. De 80% uit sprint 6 blijft daarom mijn nulmeting.",
+        "argument": "Ik denk dat ik LU5 deze sprint voldoende heb laten zien. Ik ben begonnen met de feedback van groep 1 en heb daar drie user stories van gemaakt. Toen ik de eerste versie zelf opstartte, zag ik dat de AI nog nagedaan werd met nepbedrijven. Daar was ik niet tevreden mee, dus heb ik zelf een nieuwe opdracht geschreven om het echt te laten werken. Ik heb ook zelf keuzes gemaakt: mijn originele Make-scenario blijft onaangeraakt, ik werk met een kopie en ik koop geen extra AI-tegoed. Make, de sleutels en de app heb ik stap voor stap zelf ingesteld, ook toen dat lastig was. Ik ben eerlijk over wat nog niet af is: de echte test van begin tot eind en de praktijktest met een accountmanager. Die pak ik op in sprint 8.",
         "evidenceIds": [
           "s7-verbeterverslag",
           "s7-prompts",
