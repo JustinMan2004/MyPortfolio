@@ -1,0 +1,92 @@
+AI-leadbeoordelaar Jan Zandbergen – criteria, prompt en workflow (Justin Man, Sprint 5)
+Overgenomen uit mijn Make-scenario 'Leadbeoordelaar Jan Zandbergen (Claude)' op 18-11-2026.
+Verwijderd voor publicatie: het ID van de Google Sheet, verbindings-ID's en accountgegevens.
+
+==========================================================================================
+1. WORKFLOW IN MAKE (stap voor stap)
+==========================================================================================
+Het scenario wordt handmatig gestart (on-demand). Make-zone: eu2.make.com.
+
+ 1. Oude resultaten wissen    Google Sheets: maakt het tabblad 'Resultaten' leeg (rij 2 en verder).
+ 2. Leads ophalen             Google Sheets: leest maximaal 100 rijen uit het tabblad 'Leads'
+                              (id, bedrijfsnaam, branche, land, type klant, omvang, website, opmerking).
+ 3. Router                    Route A: bedrijfsnaam ingevuld. Route B: geen bedrijfsnaam.
+ Route A
+ 4. Claude beoordeelt lead    Anthropic Claude (model claude-haiku-5-5): geeft JSON met doelgroep (1-3),
+                              afzet (1-3), een uitleg per score en een korte samenvatting (prompt hieronder).
+ 5. Antwoord lezen            JSON uitlezen.
+ 6. Scores vastzetten         Make, vaste regels (geen AI):
+                              - doelgroep = 0 (onbekend) als branche én type klant leeg zijn;
+                              - afzet = 0 (onbekend) als omvang leeg is; afzet maximaal 2 als doelgroep < 3;
+                              - betrouwbaarheid: 3 als alle 4 kernvelden (branche, land, type klant, omvang)
+                                zijn ingevuld, 2 bij 2-3 velden, anders 1.
+ 7. Totaal en categorie       Make, vaste regels: totaal = doelgroep + afzet + betrouwbaarheid, of 'onbekend'.
+                              Categorie: 'interessant' als doelgroep 3, afzet ≥ 2 en totaal ≥ 7;
+                              'verder onderzoeken' bij doelgroep 3 en een lager totaal, of bij doelgroep < 3
+                              en totaal ≥ 4; anders 'lage prioriteit'.
+ 8. Resultaat wegschrijven    Google Sheets: rij in 'Resultaten' met alle scores, uitleg, categorie,
+                              aanbeveling en tijdstip.
+ Route B
+ 9. Onverwerkbaar markeren    Google Sheets: rij met categorie 'onverwerkbaar' en de aanbeveling om de
+                              bedrijfsnaam aan te vullen.
+
+Apart scenario 'Leadbeoordelaar JZ – resultaten controleren': leest het tabblad 'Resultaten' en slaat een kopie
+op in de Make-datastore 'Controle leadbeoordelaar'.
+
+==========================================================================================
+2. BEOORDELINGSCRITERIA (vaste ankers in de prompt)
+==========================================================================================
+Doelgroepaansluiting – past het bedrijf bij Jan Zandbergen?
+ 3 = duidelijk passend: foodservice-distributeur, groothandel in voeding (ook als die winkels bevoorraadt),
+     cash & carry, horeca-leverancier, horecabedrijf (restaurant, hotel, fastfood) of convenience-speler.
+ 2 = deels passend: verkoopt wel voeding aan consumenten, maar is geen groothandel of horeca.
+ 1 = niet passend: verkoopt geen voeding.
+Afzetpotentieel – kan het een interessant kanaal zijn?
+ 3 = vijf of meer vestigingen, restaurants, hotels of depots, een landelijk bereik of meer dan 1.000 klanten of
+     verkooppunten, EN het bedrijf levert of verkoopt voeding via groothandel, foodservice of horeca.
+ 2 = twee tot vier vestigingen of depots, regionaal actief of een onduidelijk aantal; OF een winkelketen voor
+     consumenten.
+ 1 = één vestiging, één restaurant, één winkel of één koelhuis.
+Betrouwbaarheid van de informatie – berekend door Make (zie stap 6), niet door de AI.
+Deze drie criteria komen uit mijn Sprint 4-verslag over potentiële zakelijke klanten.
+
+==========================================================================================
+3. PROMPT IN DE STAP 'CLAUDE BEOORDEELT LEAD' (letterlijk)
+==========================================================================================
+Je bent een leadbeoordelaar voor Jan Zandbergen, een voedingsbedrijf dat pluimvee- en convenienceproducten levert. De doelgroep is foodservice, horeca en groothandel.
+
+Beoordeel de lead hieronder op twee criteria. Gebruik precies deze vaste ankers, zodat elke score bij elke lead hetzelfde betekent.
+
+1. Doelgroepaansluiting: past het bedrijf bij Jan Zandbergen?
+3 = duidelijk passend: foodservice-distributeur, groothandel in voeding (ook als die winkels bevoorraadt), cash & carry, horeca-leverancier, horecabedrijf (restaurant, hotel, fastfood) of convenience-speler.
+2 = deels passend: verkoopt wel voeding aan consumenten, maar is geen groothandel of horeca, zoals een supermarkt, delicatessenwinkel of drogist met een beperkt voedingsassortiment.
+1 = niet passend: verkoopt geen voeding (kleding, sport, fietsen, enzovoort).
+
+2. Afzetpotentieel: kan het een interessant kanaal zijn?
+3 = vijf of meer vestigingen, restaurants, hotels of depots, een landelijk bereik of meer dan 1.000 klanten of verkooppunten, EN het bedrijf levert of verkoopt voeding via groothandel, foodservice of horeca.
+2 = twee tot vier vestigingen of depots, regionaal actief of een onduidelijk aantal; OF een winkelketen voor consumenten (supermarkt, drogist, winkelketen), hoeveel winkels die ook heeft.
+1 = één vestiging, één restaurant, één winkel of één koelhuis.
+
+Vaste regels:
+- Beoordeel alleen op de informatie die hieronder staat. Verzin niets erbij en gebruik geen eigen kennis over het bedrijf.
+- Verzin nooit omzet-, verkoop- of klantgegevens.
+- Spellingvarianten van dezelfde naam (hoofdletters, accenten) beoordeel je precies hetzelfde. Kijk alleen naar de inhoud van de velden.
+- Elke uitleg is één korte zin in het Nederlands.
+- In uitleg_kort vat je in één zin samen waarom deze lead wel of niet past. Noem daarin geen score, geen categorie en geen aanbeveling; die worden apart berekend.
+
+Lead:
+id: {{1.`0`}}
+bedrijfsnaam: {{1.`1`}}
+branche: {{1.`2`}}
+land: {{1.`3`}}
+type klant: {{1.`4`}}
+omvang: {{1.`5`}}
+website: {{1.`6`}}
+opmerking: {{1.`7`}}
+
+Antwoord alleen met één JSON-object, zonder codeblok en zonder andere tekst, precies in deze vorm:
+{"doelgroep": 1, "doelgroep_uitleg": "", "afzet": 1, "afzet_uitleg": "", "uitleg_kort": ""}
+
+(De {{…}}-velden vult Make per lead in met de kolommen uit het tabblad 'Leads'.)
+
+Nog toevoegen: de prompt waarmee ik dit scenario door Claude heb laten bouwen (niet beschikbaar in Make).

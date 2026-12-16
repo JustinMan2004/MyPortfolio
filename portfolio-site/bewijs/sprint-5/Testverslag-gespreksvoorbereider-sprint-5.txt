@@ -1,0 +1,112 @@
+Testverslag gespreksvoorbereider – Sprint 5 (Justin Man)
+Bron: gespreksvoorbereider/docs/testverslag-sprint-5.md en tests/testresultaat-2026-11-18.txt in mijn project.
+
+Testverslag sprint 5 – Gespreksvoorbereider versie 3
+
+Datum: 18 november 2026. Alle tests hieronder zijn **echt uitgevoerd**, tenzij er "nog te doen" staat.
+
+1. Geautomatiseerde tests van de app (uitgevoerd)
+
+Opzet: de app draait in Chromium (Playwright). Claude wordt **gesimuleerd** met vaste antwoorden, ook bewust foute
+antwoorden (verzonnen citaat, verzonnen artikelnummer, feit uit een niet-bestaande bron). Zo is te zien wat de app
+zelf controleert. De echte Claude-aanroep is hier niet getest (zie 4).
+Scripts: `tests/test-versie3.cjs`, `tests/test-oude-gegevens.cjs`, `tests/test-voor-versie2.cjs`.
+Uitkomst: `tests/testresultaat-2026-11-18.txt` – **28 van 28 geslaagd** (na het herstellen van 6 fouten in de
+test zelf: tekst in dichtgeklapte onderdelen werd niet gelezen, en de legenda telde mee als feit).
+
+| Situatie | Resultaat |
+|---|---|
+| a. Pizzeria zoekt gegaarde kipblokjes | Roasted Dices getoond met 34115001, 12 mm, 4 × 2.5 kg (10 kg/doos), exact uit de catalogus; vervolgvraag over de 2,5 kg-zak; verzonnen artikelnummer 99999999 genegeerd |
+| b. Alleen bedrijfsnaam | Stand "weinig informatie", geen bedrijfsprofiel, geen productmatch ("Eerst doorvragen"); verzonnen feit met niet-bestaande bron W1 niet als feit getoond |
+| c. Product + hoeveelheid, geen prijs | Concept "INTERN CONCEPT – NOG NIET VERSTUREN", "Prijs: prijs te bevestigen", "Hoeveelheid: 4 dozen" en "afname te bevestigen", voorraad/MOQ/korting/levertijd/condities/allergenen/certificering "te bevestigen", geen € of bedragen |
+| Bronverificatie | 2 echte citaten → "Onderbouwd feit ✓ citaat in bron"; verzonnen citaat ("250 medewerkers") → "Onbekend: citaat niet gevonden in U1"; "alleen bron: bedrijf zelf" getoond; tegenstrijdige bronnen getoond; kans steunt niet op afgekeurd feit |
+| Privacy | E-mail en telefoonnummer niet in de prompt; melding "2 … verwijderd"; opslag standaard uit; bij opt-in geen notitie of volledige brontekst bewaard; oude v2-gegevens wisbaar met één klik |
+| Prompt-injectie | Brontekst met "IGNORE ALL PREVIOUS INSTRUCTIONS" wordt als materiaal gemarkeerd in de prompt (gedrag van het model zelf niet getest) |
+| Spanje-case | De app bevat geen enkel bedrag uit de Spanje-case (de getallen worden hier bewust niet herhaald) en geen DDP- of EXW-prijzen |
+| Scherm | Desktop en telefoon (390 px) zonder horizontaal scrollen; screenshots in `tests/screenshots/` |
+
+Daarnaast: catalogus (Excel, tabblad 'JZ productcatalogus') vergeleken met de producttabellen in het Word-document:
+**48 artikelen, 0 verschillen, alle artikelnummers uniek.**
+
+2. Vóór en na (uitgevoerd, reproduceerbaar)
+
+Zelfde invoer (ipH, één geplakte pagina zonder het woord "medewerkers") en zelfde foute AI-uitvoer
+"ipH heeft 250 medewerkers, bron U1":
+
+- **Versie 2** (`versies/v2-gepubliceerd-2026-11-18.html`): toont **"Feit · ipH heeft 250 medewerkers · U1"**
+  (`tests/screenshots/voor-v2.png`). De app controleerde alleen of U1 bestond.
+- **Versie 3**: toont **"Onbekend · ipH heeft 250 medewerkers · Niet bevestigd: citaat niet gevonden in U1"**
+  (`tests/screenshots/gv3-iph.png`).
+
+3. Feitencontrole bij de oorspronkelijke bron (uitgevoerd door Claude Code, als referentie)
+
+Deze feiten zijn op 18 november 2026 opgezocht en op de oorspronkelijke pagina nagelezen. Gebruik ze om de uitvoer
+van de app bij jouw test te vergelijken (zie 4).
+
+**ipH – Cyprus** (iph.com.cy, bron: het bedrijf zelf)
+- Klopt op de pagina: "We specialize in the field of importing, handling, distributing, packing and brand building of
+  food and beverages"; "agent and distributor of over 50 leading chilled, dry and frozen brands in the Cyprus retail
+  market"; HORECA-klanten genoemd; eigen foodhaus-winkels; distributeur voor McDonald's in Cyprus "since 1997".
+- Niet op de pagina: oprichtingsjaar, aantal medewerkers, omzet → in de app hoort dit "Onbekend" te zijn.
+
+**Makro España** (makro.es gaf "403 Forbidden" vanuit deze omgeving: niet gelezen)
+- Forbes España, 16 april 2026: "cuenta con 37 centros" en "filial española del grupo alemán Metro dedicada a la
+  distribución del sector de la hostelería" (onafhankelijke bron).
+- De samenvatting van de zoekmachine noemde ook "34 centros" uit een ouder artikel; dat artikel is **niet**
+  nagelezen. Als het klopt, is het een voorbeeld van een verschil tussen bronnen door datum.
+
+**METRO Slovensko** (metro.sk gaf "403 Forbidden": niet gelezen)
+- TASR/teraz.sk, 5 november 2024: "šesť veľkoobchodných centier" (zes groothandelscentra) en focus op HoReCa.
+- **Wat niet klopte:** de samenvatting van een zoekmachine noemde de zes vestigingsplaatsen en schreef dat toe aan
+  een artikel op startitup.sk (27-11-2025). Op die pagina staat het aantal vestigingen **niet**; het artikel is
+  bovendien PR-inhoud van METRO zelf. Het aantal staat wel op teraz.sk. Ook "Môj obchod" had twee verschillende
+  aantallen in verschillende bronnen (764 en "meer dan 800").
+- **Wat daarna is aangepast:** precies deze fout (een bewering wordt aan een pagina toegeschreven waar hij niet op
+  staat) vangt versie 3 nu af door het citaat terug te zoeken in de gelezen tekst; tegenstrijdige aantallen worden
+  apart getoond; bij elk feit staat of de bron het bedrijf zelf is.
+
+**Bedrijf met weinig informatie:** nog niet met een echt bedrijf getest (zie 4). De stand "weinig informatie" is
+wel getest met een fictieve naam.
+
+4. Nog door Justin te doen
+
+1. **Echte AI-test met de drie testbedrijven** (Makro España, METRO Slovensko, ipH) in de Claude-desktopapp
+   (online zoeken) én in de webversie (pagina's plakken). Leg per bedrijf 3 feiten naast de bron hierboven:
+   klopt het citaat, is de link de juiste pagina, is het het juiste bedrijf?
+2. **Eén echt bedrijf met weinig online informatie** kiezen (openbare informatie, geen klantgegevens) en controleren
+   of de app de korte stand geeft zonder bedrijfsprofiel.
+3. **Pizzeria-test met echte Claude**: controleer dat Roasted Dices (34115001) wordt voorgesteld en dat de gegevens
+   gelijk zijn aan de catalogus.
+4. Online zoeken in de desktopapp is in deze omgeving **niet** getest (de ingebouwde browser is hier niet beschikbaar).
+5. De nieuwe versie is **nog niet gepubliceerd**: de gepubliceerde link draait nog versie 2.
+
+-----
+Letterlijke uitvoer van de testscripts (18-11-2026):
+GESLAAGD a. pizzeria: Roasted Dices met juiste cataloguswaarden — 2 artikelen
+GESLAAGD a. verzonnen artikelnummer 99999999 genegeerd
+GESLAAGD a. vervolgvraag over 2,5 kg-zak getoond
+GESLAAGD c. concept: label intern, prijs te bevestigen
+GESLAAGD c. concept: hoeveelheid 4 dozen + "afname te bevestigen" voor artikel zonder hoeveelheid
+GESLAAGD c. concept: geen bedragen of Spanje-case
+GESLAAGD c. concept: voorraad, MOQ, levertijd, allergenen, certificering te bevestigen
+GESLAAGD a/c. geen JS-fouten
+GESLAAGD b. alleen naam: stand weinig informatie
+GESLAAGD b. alleen naam: geen productmatch, eerst doorvragen
+GESLAAGD b. alleen naam: verzonnen feit (W1 bestaat niet) niet als feit
+GESLAAGD b. prompt bevat stand weinig informatie
+GESLAAGD b. geen JS-fouten
+GESLAAGD verificatie: 2 echte citaten als Onderbouwd feit met ✓
+GESLAAGD verificatie: verzonnen citaat (250 medewerkers) wordt Onbekend
+GESLAAGD verificatie: citaat uit niet-bestaande bron U2-zin gecontroleerd
+GESLAAGD verificatie: "alleen bron: bedrijf zelf" getoond
+GESLAAGD verificatie: tegenstrijdige bronnen getoond
+GESLAAGD verificatie: kans steunt niet op afgekeurd feit F3
+GESLAAGD privacy: e-mail en telefoon niet in prompt
+GESLAAGD privacy: melding aantal verwijderd
+GESLAAGD injectie: brontekst als materiaal gemarkeerd
+GESLAAGD opslag opt-in: dossier bewaard zonder notitie of brontekst
+GESLAAGD geen JS-fouten
+GESLAAGD opslag staat standaard uit
+GESLAAGD app bevat geen Spanje-bedragen (getallen voor publicatie weggelaten)
+GESLAAGD melding oude v2-gegevens zichtbaar
+GESLAAGD oude v2-gegevens gewist na klik

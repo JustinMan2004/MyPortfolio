@@ -1,0 +1,39 @@
+Controle van de AI-leadbeoordelaar – wat de tool deed en wat ik heb gecontroleerd (Justin Man, Sprint 5)
+Gecontroleerd op 18-11-2026 met Claude Code, op basis van de resultaten van de run van 18-11-2026 10:43
+(Make-datastore 'Controle leadbeoordelaar') en de prompt en formules in het Make-scenario.
+
+WAT DE TOOL DEED
+- 20 leads beoordeeld (L-101 t/m L-120) uit Spanje, Cyprus, Slowakije en Tsjechië.
+- Claude gaf per lead de scores doelgroep en afzet met een korte uitleg.
+- Make rekende betrouwbaarheid, totaal, categorie en aanbeveling uit met vaste formules.
+- Uitkomst: 12 x 'interessant', 6 x 'verder onderzoeken', 2 x 'onbekend', 0 x 'lage prioriteit'.
+
+CONTROLE 1 – Score naast de vaste criteria: METRO Cash & Carry Slovensko (L-111)
+- Criterium afzet 3: "vijf of meer vestigingen … EN het bedrijf levert of verkoopt voeding via groothandel,
+  foodservice of horeca".
+- Uitkomst: afzet 2, met de toelichting "Met 6 vestigingen valt het bedrijf in de categorie van vijf of meer
+  vestigingen, maar het bereik is niet als landelijk of boven de 1.000 klanten vermeld."
+- Vastgesteld: de toelichting spreekt de score tegen. Volgens het criterium had dit een 3 moeten zijn (totaal 9 in
+  plaats van 8). De categorie 'interessant' verandert niet. Ter vergelijking kreeg Makro Cash & Carry ČR
+  (13 vestigingen) wel een 3.
+- Niet gecontroleerd: de invoer in het tabblad 'Leads' (de 6 vestigingen blijken alleen uit de toelichting) en of
+  de score bij een nieuwe run gelijk blijft. Het scenario is niet opnieuw gedraaid, omdat de eerste stap het
+  tabblad 'Resultaten' leegmaakt.
+
+CONTROLE 2 – Categorie en aanbeveling: Sportisimo (L-120)
+- Doelgroep 1 (verkoopt geen voeding), totaal 6.
+- Categorie 'verder onderzoeken', maar aanbeveling 'niet opvolgen'.
+- Oorzaak: de formule in de stap 'Totaal en categorie' behandelt doelgroep 1 niet apart; bij doelgroep < 3 en een
+  totaal van 4 of meer wordt het altijd 'verder onderzoeken'. De aanbeveling wordt wel apart afgevangen.
+
+CONTROLE 3 – Ontbrekende gegevens (echt voorgekomen in deze run)
+- L-106 D&A Charalambous (Frozen Foods) Ltd en L-107 Qualifood Trading Ltd: omvang ontbrak.
+- Uitkomst: afzet 'onbekend', betrouwbaarheid 2, totaal 'onbekend', categorie 'onbekend', aanbeveling
+  "ontbrekende gegevens aanvullen en de lead daarna opnieuw laten beoordelen".
+- Dit komt uit de vaste regels in de stap 'Scores vastzetten', niet van Claude: de AI kan hier geen score verzinnen.
+- De route voor een lead zonder bedrijfsnaam ('Onverwerkbaar markeren') bestaat, maar kwam in deze run niet voor.
+
+NOG OPEN
+- Afzetregel aanscherpen (bijvoorbeeld in Make: vijf of meer vestigingen én groothandel/foodservice/horeca → 3).
+- Categorie bij doelgroep 1 laten aansluiten op de aanbeveling.
+- Opnieuw testen en de uitkomst vergelijken met deze run.

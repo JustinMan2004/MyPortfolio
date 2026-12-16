@@ -1,0 +1,46 @@
+Controle van de uitvoer – gespreksvoorbereider versie 3 (Justin Man, Sprint 5)
+Uitgevoerd op 18 november 2026 met Claude Code. In deze controles is de AI-aanroep van de app nagebootst;
+de controlelogica van de app en de vergelijking met de bronnen zijn echt uitgevoerd.
+
+1. BEDRIJFSFEIT VERGELEKEN MET DE OORSPRONKELIJKE WEBSITE
+Bekeken
+- De homepage van ipH (Iakovos Photiades Food Suppliers): https://iph.com.cy, geraadpleegd op 18-11-2026.
+- De citaatcontrole in de app (functies checkCitaat en verify in gespreksvoorbereider.html).
+
+Vastgesteld
+- Deze zin staat letterlijk op de homepage:
+  "ipH is the agent and distributor of over 50 leading chilled, dry and frozen brands in the Cyprus retail market"
+  Ook: "We specialize in the field of importing, handling, distributing, packing and brand building of food and beverages".
+- Met de echte tekst van de homepage als bron U1 gaf de citaatcontrole van de app:
+    citaat "agent and distributor of over 50 leading chilled, dry and frozen brands" -> goedgekeurd (citaat in bron),
+    bron gemarkeerd als "website van het bedrijf zelf";
+    verzonnen citaat "ipH was founded in 1950 in Nicosia" -> afgekeurd ("citaat niet gevonden in U1").
+- Het feit komt dus alleen van het bedrijf zelf. Een onafhankelijke bron voor ipH heb ik niet gevonden.
+
+Wat niet klopte bij een ander testbedrijf (METRO Slovensko)
+- Een samenvatting van een zoekmachine schreef het aantal vestigingen toe aan een artikel op startitup.sk
+  (27-11-2025). Op die pagina staat het aantal niet; het staat wel op teraz.sk (TASR, 05-11-2024: "šesť
+  veľkoobchodných centier"). Precies dit soort fout vangt de citaatcontrole af.
+
+Nog niet gecontroleerd
+- Een run met de echte Claude-aanroep in de desktopapp of webversie.
+
+2. PRODUCTADVIES VERGELEKEN MET DE CATALOGUS
+Bekeken
+- Het voorstel voor een fictieve pizzeria die gegaarde kipblokjes als topping zoekt (screenshot
+  gespreksvoorbereider-gesprekskaart-en-producten.png).
+- Aangeleverd bronbestand Jan_Zandbergen_Productcatalogus_en_Prijsdata.xlsx, tabblad 'JZ productcatalogus'.
+- Aangeleverd werkdocument Jan_Zandbergen_Producten_en_Financiele_Info.docx, hoofdstuk 5 (productmatch).
+
+Vastgesteld
+- Catalogusrij: Roasted Dices | 34115001 | Roasted / gegaard | 12 mm | 4 × 2.5 kg (10 kg/doos) | Jumbo cartons.
+  De app toont precies deze waarden.
+- Het werkdocument noemt bij "Pizzeria / pizzaformule": Roasted Dices, Roasted Strips, Cooked Dices.
+- In de test negeerde de app een verzonnen artikelnummer (99999999).
+- De catalogus in de app (48 artikelen) is regel voor regel vergeleken met de producttabellen in het
+  werkdocument: 0 verschillen, alle artikelnummers uniek.
+- De bedragen uit de Spanje-case in het bronnenpakket zijn onderzoeksberekeningen en geen actuele verkoopprijzen.
+  Ze staan niet in de app; het concept toont "prijs te bevestigen" zonder totaalbedrag.
+
+Nog niet gecontroleerd
+- Of het artikel actueel leverbaar is en of de flyergegevens nog kloppen: dat moet Jan Zandbergen bevestigen.

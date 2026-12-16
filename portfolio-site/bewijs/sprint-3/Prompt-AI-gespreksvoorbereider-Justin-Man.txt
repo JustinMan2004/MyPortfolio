@@ -1,0 +1,87 @@
+﻿Prompt AI-gespreksvoorbereider – Justin Man (Sprint 3, Future-proof met AI)
+Gebruikt in: Claude (Claude Artifacts)
+
+Ik wil dat je voor mij een volledig werkende AI-gespreksvoorbereider voor accountmanagers bouwt met Claude Artifacts.
+Dit is voor mijn minor Future-proof met AI. Ik heb eerder onderzocht hoe AI accountmanagers kan ondersteunen en wil nu een concreet prototype bouwen dat ik live kan demonstreren tijdens mijn Show & Grow.
+BELANGRIJK: Bouw daadwerkelijk een werkende interactieve applicatie, niet alleen een plan, uitleg of voorbeeld.
+
+1. Doel van de applicatie
+De applicatie moet accountmanagers helpen om zich sneller en beter voor te bereiden op klantgesprekken.
+Een accountmanager vult gegevens in over een klant of bedrijf. De AI analyseert deze informatie en maakt automatisch een overzichtelijke en bruikbare gespreksvoorbereiding.
+
+2. Invoervelden
+Maak een professioneel en overzichtelijk formulier met:
+* Bedrijfsnaam (verplicht)
+* Website van het bedrijf (optioneel)
+* Branche
+* Naam contactpersoon (optioneel)
+* Functie contactpersoon (optioneel)
+* Type gesprek: kennismaking, verkoopgesprek, relatiebeheer of vervolggesprek
+* Doel van het gesprek
+* Extra klantinformatie of eerdere contactmomenten
+
+3. AI-gespreksvoorbereiding
+Voeg een duidelijke knop toe: 'Genereer gespreksvoorbereiding'.
+Na het klikken moet de AI op basis van de ingevulde gegevens automatisch een persoonlijke gespreksvoorbereiding maken met:
+1. Bedrijfsoverzicht: een korte samenvatting van het bedrijf en de beschikbare informatie.
+2. Mogelijke klantbehoeften: drie mogelijke uitdagingen, wensen of commerciële kansen.
+3. Gespreksvragen: vijf relevante, open vragen die de accountmanager kan stellen.
+4. Gespreksonderwerpen: drie onderwerpen die tijdens het gesprek besproken kunnen worden.
+5. Commerciële kansen: mogelijke manieren waarop de accountmanager waarde kan toevoegen.
+6. Vervolgstappen: mogelijke acties na afloop van het gesprek.
+7. Aandachtspunten: ontbrekende informatie, aannames en zaken die de accountmanager vooraf moet controleren.
+De voorbereiding moet echt verschillen per bedrijf, branche en type gesprek. Gebruik dus geen vaste standaardantwoorden.
+
+4. AI en betrouwbaarheid
+Gebruik daadwerkelijk Claude voor de inhoudelijke analyse wanneer dit binnen Claude Artifacts technisch mogelijk is.
+Belangrijke eisen:
+* Verzin geen feiten over bedrijven.
+* Maak duidelijk onderscheid tussen feiten en aannames.
+* Gebruik alleen daadwerkelijk opgehaalde bronnen als bronvermelding.
+* Verwerk geen onnodige persoonsgegevens.
+* Laat duidelijk zien dat de accountmanager de resultaten moet controleren.
+Als directe AI-aanroepen binnen het Artifact niet mogelijk zijn, bouw dan een werkende applicatie die op basis van het ingevulde formulier een complete, gepersonaliseerde prompt genereert. Voeg een knop toe waarmee ik die prompt direct kan kopiëren en in Claude kan uitvoeren.
+Doe niet alsof de applicatie AI gebruikt als er alleen vooraf ingestelde antwoorden worden getoond.
+
+5. Ontwerp
+Maak een moderne, professionele webapplicatie met:
+* Een strak dashboard
+* Overzichtelijke invoervelden
+* Duidelijke knoppen
+* Een apart gedeelte voor de gegenereerde voorbereiding
+* Een rustige zakelijke uitstraling
+* Een goed werkende mobiele en desktopweergave
+Voeg knoppen toe om:
+* Een nieuwe voorbereiding te starten
+* De voorbereiding te kopiëren
+* De voorbereiding te printen of als PDF op te slaan
+
+6. Showcase en testen
+Ik wil deze applicatie live kunnen demonstreren.
+Voeg daarom drie fictieve testbedrijven toe die ik met één klik kan invullen:
+Testbedrijf 1 – Rijnland Transport
+* Branche: logistiek
+* 45 medewerkers
+* Wil planning en administratie verbeteren
+* Gesprek: kennismaking
+Testbedrijf 2 – Bright Marketing
+* Branche: marketing
+* 15 medewerkers
+* Wil klantaanvragen sneller opvolgen
+* Gesprek: verkoopgesprek
+Testbedrijf 3 – Bouwgroep Midden
+* Branche: bouw
+* 80 medewerkers
+* Wil klantcommunicatie en projectinformatie verbeteren
+* Gesprek: relatiebeheer
+Deze bedrijven zijn fictief en mogen niet worden gepresenteerd als echte bedrijven.
+
+7. Technische eisen
+* Bouw dit als een werkend Claude Artifact.
+* Zorg dat alle knoppen daadwerkelijk functioneren.
+* Zorg dat het formulier gevalideerd wordt.
+* Gebruik geen betaalde externe API of API-sleutel.
+* Zorg dat ik de applicatie direct kan testen.
+* Geef duidelijk aan wanneer een functie technisch niet beschikbaar is.
+
+Begin nu direct met het bouwen van de applicatie. Ik wil het werkende resultaat kunnen openen, testen en demonstreren.
