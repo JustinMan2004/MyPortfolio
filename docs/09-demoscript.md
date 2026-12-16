@@ -1,5 +1,7 @@
 # 09 – Demoscript (ongeveer 10 minuten)
 
+> **Correctie sprint 7 (na oplevering van deze versie).** De simulatiemodus, de vooraf ingevulde demobedrijven en gesimuleerde AI-antwoorden zijn uit de app verwijderd. De app werkt nu met echte bedrijven, de webhookkopie van het oorspronkelijke Make-scenario (`04-make-koppeling.md`, `oorspronkelijk-scoringsmodel.md`) en Claude voor opzoeken en voorbereiding. Passages hieronder over "simulatie" of "demodata" beschrijven de eerdere versie en gelden niet meer als bewijs.
+
 **Voorbereiding:** app lokaal starten (`npm run dev` in `sales-assistant/`), inloggen, via Instellingen eerst *Demodata verwijderen* en daarna *Demodata laden*. Houd `demo/voorbeeldleads.csv` klaar. Alles werkt in **simulatiemodus**; zeg dat er hardop bij.
 
 | # | Onderdeel (tijd) | Wat laat ik zien | Waar klik ik | Wat vertel ik (studententaal) | Criterium |

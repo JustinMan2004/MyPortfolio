@@ -1,17 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Lock, Send, ShieldCheck } from 'lucide-react';
 import { api } from '../api';
-import { Alert, Button, Modal, ModeBadge, Spinner, useToast } from '../ui';
-import { useSession } from '../context';
+import { Alert, Button, Modal, Spinner, useToast } from '../ui';
 import type { LeadView } from '../types';
 
-const KEY_LABEL: Record<string, string> = { bedrijfsnaam: 'Bedrijfsnaam', branche: 'Branche', land: 'Land', type_klant: 'Type klant', omvang: 'Omvang', website: 'Website', opmerking: 'Opmerking', bron: 'Bron' };
+const KEY_LABEL: Record<string, string> = { bedrijfsnaam: 'Bedrijfsnaam', branche: 'Branche', land: 'Land', type_klant: 'Type klant', omvang: 'Omvang', website: 'Website', opmerking: 'Opmerking (incl. omschrijving en assortiment)', bron: 'Bron', bedrijfsomschrijving: 'Bedrijfsomschrijving', productassortiment: 'Productassortiment', verkoopkanalen: 'Verkoopkanalen' };
 
-interface Preview { payload: Record<string, string>; findings: { field: string; type: string; preview: string }[]; allowed: boolean; neverSent: string[]; destination: string; context: Record<string, string> | null }
+interface Preview { payload: Record<string, string>; findings: { field: string; type: string; preview: string }[]; allowed: boolean; neverSent: string[]; destination: string; configured: boolean; context: Record<string, string> | null }
 
 /** Toont vooraf welke gegevens naar AI gaan (transparantie) en start daarna de actie. */
 export function AiSendDialog({ leads, purpose, onClose, onDone }: { leads: LeadView[]; purpose: 'leadbeoordeling' | 'gespreksvoorbereiding'; onClose: () => void; onDone: (result: any) => void }) {
-  const { config } = useSession();
   const toast = useToast();
   const [preview, setPreview] = useState<Preview | null>(null);
   const [busy, setBusy] = useState(false);
@@ -45,21 +43,27 @@ export function AiSendDialog({ leads, purpose, onClose, onDone }: { leads: LeadV
     } catch (e: any) { setError(e.message); } finally { setBusy(false); }
   };
 
-  const sim = purpose === 'leadbeoordeling' ? config.assessmentMode === 'simulatie' : config.preparationMode === 'simulatie';
   const title = purpose === 'leadbeoordeling' ? `Leads laten beoordelen (${leads.length})` : 'Gesprek voorbereiden';
 
   return (
     <Modal title={title} onClose={onClose} wide footer={<>
       <Button onClick={onClose}>Annuleren</Button>
       {blocked.length > 0 && <Button variant="secondary" icon={<ShieldCheck size={16} aria-hidden />} onClick={confirmPrivacy}>Gecontroleerd: verwijderde versie gebruiken</Button>}
-      <Button variant="primary" icon={<Send size={16} aria-hidden />} busy={busy} onClick={go} disabled={!preview || (purpose === 'gespreksvoorbereiding' && blocked.length > 0)}>
+      <Button variant="primary" icon={<Send size={16} aria-hidden />} busy={busy} onClick={go} disabled={!preview || !preview.configured || (purpose === 'gespreksvoorbereiding' && blocked.length > 0)}>
         {purpose === 'leadbeoordeling' ? 'Versturen voor beoordeling' : 'Voorbereiding maken'}
       </Button>
     </>}>
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span>Bestemming:</span><strong>{preview?.destination ?? '…'}</strong><ModeBadge mode={sim ? 'simulatie' : purpose === 'leadbeoordeling' ? 'make' : 'claude'} />
+        <span>Bestemming:</span><strong>{preview?.destination ?? '…'}</strong>
       </div>
-      {sim && <Alert tone="info" title="Simulatie">Er wordt geen echte AI of Make gebruikt. De uitkomst is een nabootsing om de werking te laten zien en is herkenbaar gemarkeerd.</Alert>}
+      {preview && !preview.configured && (
+        <Alert tone="warn" title={purpose === 'leadbeoordeling' ? 'Beoordeling nog niet uitgevoerd' : 'Gespreksvoorbereiding nog niet beschikbaar'}>
+          {purpose === 'leadbeoordeling'
+            ? 'De koppeling met de leadbeoordelaar in Make.com is nog niet ingesteld. Er wordt niets beoordeeld en er wordt geen vervangende score getoond.'
+            : 'De Claude-koppeling is nog niet ingesteld. Er wordt geen voorbereiding gemaakt.'} Zie Instellingen → Koppelingen.
+        </Alert>
+      )}
+      {preview?.configured && <p className="text-xs text-slate-600">{purpose === 'leadbeoordeling' ? 'Make roept Claude aan voor de classificatie en rekent de score met de vaste regels; de app rekent dezelfde regels na. Dit kost Make-operaties en Claude-tokens.' : 'Claude maakt de voorbereiding op basis van het klantprofiel en de leadbeoordeling. Dit kost Claude-tokens.'}</p>}
       {error && <Alert tone="error">{error}</Alert>}
       {blocked.length > 0 && (
         <Alert tone="privacy" title={`Mogelijke persoonsgegevens gevonden bij ${blocked.length} lead(s)`}>

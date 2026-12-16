@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Download, Trash2, FlaskConical, Plug, Shield, Clock, Lock, Database } from 'lucide-react';
+import { Download, Trash2, FlaskConical, Plug, CheckCircle2, CircleSlash, Shield, Clock, Lock, Database } from 'lucide-react';
 import { api } from '../api';
 import { useSession } from '../context';
 import { Alert, Button, Card, Field, Modal, PageHeader, inputCls, useToast } from '../ui';
 import { ALLOWLIST, NEVER_TO_AI } from '../../shared/privacy';
 
-const FIELD_NL: Record<string, string> = { bedrijfsnaam: 'Bedrijfsnaam', branche: 'Branche', land: 'Land', typeKlant: 'Type klant', omvang: 'Omvang', website: 'Website', opmerking: 'Opmerking (na filtering)', bron: 'Bron', contactpersoon: 'Contactpersoon', functie: 'Functie', email: 'E-mail', telefoon: 'Telefoon', interneNotities: 'Interne notities', notities: 'Notities', contactmomenten: 'Contactmomenten', vervolgacties: 'Vervolgacties' };
+const FIELD_NL: Record<string, string> = { bedrijfsnaam: 'Bedrijfsnaam', branche: 'Branche', land: 'Land', typeKlant: 'Type klant', omvang: 'Omvang', website: 'Website', opmerking: 'Opmerking (na filtering)', bron: 'Bron', bedrijfsomschrijving: 'Bedrijfsomschrijving', productassortiment: 'Productassortiment', verkoopkanalen: 'Verkoopkanalen', algemeenTelefoon: 'Algemeen telefoonnummer', algemeenEmail: 'Algemeen e-mailadres', adres: 'Adres', plaats: 'Plaats', contactpersoon: 'Contactpersoon', functie: 'Functie', email: 'E-mail', telefoon: 'Telefoon', interneNotities: 'Interne notities', notities: 'Notities', contactmomenten: 'Contactmomenten', vervolgacties: 'Vervolgacties' };
 
 export default function SettingsPage() {
   const { config, refreshConfig, setDemoActive, user } = useSession();
@@ -23,12 +23,10 @@ export default function SettingsPage() {
     a.download = 'mijn-gegevens-sales-assistant.json'; a.click(); URL.revokeObjectURL(a.href);
   };
   const deleteAll = async () => { await api('/my-data', { method: 'DELETE', body: { confirm } }); setDel(false); setDemoActive(false); toast('Al je gegevens zijn verwijderd.'); refreshConfig(); };
-  const demo = async (action: 'load' | 'remove') => {
-    setBusy(action);
-    try {
-      if (action === 'load') { await api('/demo/load', { method: 'POST' }); if (config.assessmentMode === 'simulatie') await api('/demo/prepare-scenarios', { method: 'POST' }); setDemoActive(true); toast('Demodata geladen.'); }
-      else { await api('/demo', { method: 'DELETE' }); setDemoActive(false); toast('Demodata verwijderd.'); }
-    } catch (e: any) { toast(e.message, 'error'); } finally { setBusy(''); }
+  const removeDemo = async () => {
+    setBusy('remove');
+    try { const r = await api<{ deleted: number }>('/demo', { method: 'DELETE' }); setDemoActive(false); toast(`${r.deleted ?? 0} oude fictieve demolead(s) verwijderd.`); }
+    catch (e: any) { toast(e.message, 'error'); } finally { setBusy(''); }
   };
 
   const Row = ({ k, v, ok }: { k: string; v: string; ok?: boolean }) => (
@@ -40,13 +38,15 @@ export default function SettingsPage() {
       <PageHeader title="Instellingen" subtitle={`Ingelogd als ${user.name}`} />
       <div className="grid gap-5 lg:grid-cols-2">
         <Card title="Koppelingen" icon={<Plug size={18} aria-hidden />}>
-          <Row k="Leadbeoordeling" v={config.assessmentMode === 'make' ? 'Make.com + Claude' : 'Simulatie (geen AI)'} ok={config.assessmentMode === 'make'} />
-          <Row k="Make-webhook ingesteld" v={config.makeConfigured ? 'Ja' : 'Nee'} ok={config.makeConfigured} />
-          <Row k="Gespreksvoorbereiding" v={config.preparationMode === 'claude' ? 'Claude' : 'Simulatie (geen AI)'} ok={config.preparationMode === 'claude'} />
-          <Row k="Claude-sleutel ingesteld (server)" v={config.claudeConfigured ? 'Ja' : 'Nee'} ok={config.claudeConfigured} />
+          <Row k="Leadbeoordeling (Make.com-scenario met Claude + vaste regels)" v={config.makeConfigured ? 'Gekoppeld' : 'Niet ingesteld'} ok={config.makeConfigured} />
+          <Row k="Bedrijfsinformatie opzoeken en gespreksvoorbereiding (Claude)" v={config.claudeConfigured ? `Gekoppeld (${config.claudeModel})` : 'Niet ingesteld'} ok={config.claudeConfigured} />
           <Row k="Productcatalogus" v={config.catalogItems ? `${config.catalogItems} artikelen` : 'Niet geladen: geen productadvies'} ok={config.catalogItems > 0} />
           <Row k="Inloggen" v={config.authMode === 'supabase' ? 'Supabase Auth' : 'Ontwikkelmodus (alleen lokaal)'} ok={config.authMode === 'supabase'} />
-          <p className="mt-3 text-xs text-slate-600">Koppelingen worden door de beheerder ingesteld op de server (zie het configuratiedocument). Sleutels zijn nooit zichtbaar in de browser.</p>
+          <ul className="mt-3 space-y-1 text-xs text-slate-700">
+            <li className="flex gap-1">{config.makeConfigured ? <CheckCircle2 size={14} className="shrink-0 text-accent-700" aria-hidden /> : <CircleSlash size={14} className="shrink-0 text-amber-700" aria-hidden />}Zonder Make-koppeling wordt niets beoordeeld en wordt er nooit een vervangende score getoond ("Beoordeling nog niet uitgevoerd").</li>
+            <li className="flex gap-1">{config.claudeConfigured ? <CheckCircle2 size={14} className="shrink-0 text-accent-700" aria-hidden /> : <CircleSlash size={14} className="shrink-0 text-amber-700" aria-hidden />}Zonder Claude-koppeling kun je bedrijven alleen handmatig aanvullen en geen gespreksvoorbereiding maken.</li>
+          </ul>
+          <p className="mt-3 text-xs text-slate-600">Koppelingen stel je in via het bestand .env op de server (zie docs/04-make-integratie.md en de README). Sleutels zijn nooit zichtbaar in de browser en horen nooit in de broncode of in een chat. Echte aanroepen kosten Make-operaties en Claude-tokens.</p>
         </Card>
 
         <Card title="Privacy en transparantie" icon={<Shield size={18} aria-hidden />}>
@@ -56,6 +56,7 @@ export default function SettingsPage() {
               <p>Mag mee: {ALLOWLIST[p].map((a) => FIELD_NL[a.field] ?? a.field).join(', ')}{p === 'gespreksvoorbereiding' ? ', plus de uitkomst van de beoordeling' : ''}.</p>
             </div>
           ))}
+          <p className="mb-2 text-sm"><strong>Bedrijfsinformatie opzoeken (Claude met webzoeken):</strong> alleen bedrijfsnaam, website en land.</p>
           <p className="flex items-start gap-1 text-sm"><Lock size={14} className="mt-0.5 shrink-0 text-amber-700" aria-hidden /><span>Gaat nooit naar AI: {NEVER_TO_AI.map((f) => FIELD_NL[f] ?? f).join(', ')}.</span></p>
           <p className="mt-2 text-xs text-slate-600">E-mailadressen, telefoonnummers, IBAN's en namen met aanspreekvorm in bedrijfsvelden worden herkend. Zo'n lead gaat pas na jouw controle mee, met de gegevens vervangen. Vóór elke verzending zie je precies wat er verstuurd wordt.</p>
         </Card>
@@ -75,15 +76,10 @@ export default function SettingsPage() {
           </div>
         </Card>
 
-        {config.demoMode && (
-          <Card title="Demonstratiemodus" icon={<FlaskConical size={18} aria-hidden />}>
-            <p className="mb-3 text-sm">Laadt 22 fictieve bedrijven met acht demonstratiescenario's. Bestaande demodata wordt eerst vervangen; je eigen leads blijven staan.</p>
-            <div className="flex flex-wrap gap-2">
-              <Button icon={<FlaskConical size={16} aria-hidden />} busy={busy === 'load'} onClick={() => demo('load')}>Demodata laden</Button>
-              <Button variant="danger" icon={<Trash2 size={16} aria-hidden />} busy={busy === 'remove'} onClick={() => demo('remove')}>Demodata verwijderen</Button>
-            </div>
-          </Card>
-        )}
+        <Card title="Oude fictieve demodata" icon={<FlaskConical size={18} aria-hidden />}>
+          <p className="mb-3 text-sm">Eerdere versies konden fictieve demobedrijven laden. Die functie is vervallen. Staan er nog fictieve demoleads in je overzicht, dan verwijder je ze hier; je eigen leads blijven staan.</p>
+          <Button variant="danger" icon={<Trash2 size={16} aria-hidden />} busy={busy === 'remove'} onClick={removeDemo}>Oude demoleads verwijderen</Button>
+        </Card>
       </div>
       {del && (
         <Modal title="Alle gegevens verwijderen" onClose={() => setDel(false)} footer={<><Button onClick={() => setDel(false)}>Annuleren</Button><Button variant="danger" disabled={confirm !== 'VERWIJDEREN'} onClick={deleteAll}>Definitief verwijderen</Button></>}>

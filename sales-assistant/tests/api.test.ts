@@ -2,7 +2,13 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { startApp, client, until, wait, COMPANY, CRM } from './helpers';
+
+/** Uniek testbedrijf (eigen website), want de app staat maar één profiel per bedrijf toe. */
+const co = (naam: string) => ({ ...COMPANY, bedrijfsnaam: naam, website: naam.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.example' });
+import fs from 'node:fs';
+import path from 'node:path';
 import { loadConfig } from '../server/config';
+import { EMPTY_COMPANY as EMPTY } from '../shared/types';
 
 describe('authenticatie en toegang', () => {
   let s: Awaited<ReturnType<typeof startApp>>;
@@ -44,7 +50,7 @@ describe('authenticatie en toegang', () => {
   });
 });
 
-describe('import, beoordeling (simulatie), controle en CRM', () => {
+describe('import, beoordeling via (nagebootst) Make-scenario, controle en CRM', () => {
   let s: Awaited<ReturnType<typeof startApp>>;
   const c = () => client(s.base);
   let u: ReturnType<typeof client>;
@@ -76,18 +82,20 @@ describe('import, beoordeling (simulatie), controle en CRM', () => {
     const start = await u.post('/api/assessments', { leadIds: [lead.id] });
     expect(start.body.queued).toBe(1);
     const d = await until(() => u.get('/api/leads/' + lead.id), (r) => r.body.lead.assessmentStatus !== 'in_behandeling');
-    expect(['beoordeeld', 'controle_nodig']).toContain(d.body.lead.assessmentStatus);
+    expect(d.body.lead.assessmentStatus).toBe('beoordeeld');
     const a = d.body.assessments[0];
-    expect(a.mode).toBe('simulatie');
+    expect(a.mode).toBe('make');
     expect(a.result.label).toBe('WARM');
     expect(a.result.score).toBe(100);
+    expect(a.makeResult).toMatchObject({ score: 100, label: 'WARM' });
+    expect(s.make!.state.received.at(-1)!.headers['x-make-apikey']).toBe('test-webhook-geheim');
     const sent = JSON.stringify(a.sentPayload);
     for (const v of Object.values(CRM)) expect(sent).not.toContain(v);
     expect(d.body.lead.commercialStatus).toBe('te_beoordelen');
   });
 
   it('F3 idempotent: ongewijzigde lead wordt niet opnieuw verstuurd; geforceerd wel', async () => {
-    const lead = (await u.post('/api/leads', { company: { ...COMPANY, bedrijfsnaam: 'Idem B.V.' } })).body;
+    const lead = (await u.post('/api/leads', { company: { ...co('Idem B.V.') } })).body;
     await u.post('/api/assessments', { leadIds: [lead.id] });
     await until(() => u.get('/api/leads/' + lead.id), (r) => r.body.lead.assessmentStatus !== 'in_behandeling');
     const again = await u.post('/api/assessments', { leadIds: [lead.id, lead.id] });
@@ -98,7 +106,7 @@ describe('import, beoordeling (simulatie), controle en CRM', () => {
   });
 
   it('F4 gewijzigde gegevens maken opnieuw beoordelen mogelijk', async () => {
-    const lead = (await u.post('/api/leads', { company: { ...COMPANY, bedrijfsnaam: 'Wijzig B.V.' } })).body;
+    const lead = (await u.post('/api/leads', { company: { ...co('Wijzig B.V.') } })).body;
     await u.post('/api/assessments', { leadIds: [lead.id] });
     await until(() => u.get('/api/leads/' + lead.id), (r) => r.body.lead.assessmentStatus !== 'in_behandeling');
     await u.patch('/api/leads/' + lead.id, { company: { omvang: '1 vestiging' } });
@@ -106,7 +114,7 @@ describe('import, beoordeling (simulatie), controle en CRM', () => {
   });
 
   it('P10 persoonsgegevens in opmerking: geblokkeerd tot controle, daarna verwijderd verstuurd', async () => {
-    const lead = (await u.post('/api/leads', { company: { ...COMPANY, bedrijfsnaam: 'Privacy B.V.', opmerking: 'Contactpersoon: Pieter Voorbeeld, 06-12345678' } })).body;
+    const lead = (await u.post('/api/leads', { company: { ...co('Privacy B.V.'), opmerking: 'Contactpersoon: Pieter Voorbeeld, 06-12345678' } })).body;
     expect(lead.assessmentStatus).toBe('controle_nodig');
     const blocked = await u.post('/api/assessments', { leadIds: [lead.id] });
     expect(blocked.body.queued).toBe(0);
@@ -121,7 +129,7 @@ describe('import, beoordeling (simulatie), controle en CRM', () => {
   });
 
   it('F5 menselijke controle: reden verplicht, originele AI-uitkomst blijft bewaard, overeenstemming geteld', async () => {
-    const lead = (await u.post('/api/leads', { company: { ...COMPANY, bedrijfsnaam: 'Controle B.V.' } })).body;
+    const lead = (await u.post('/api/leads', { company: { ...co('Controle B.V.') } })).body;
     await u.post('/api/assessments', { leadIds: [lead.id] });
     const d = await until(() => u.get('/api/leads/' + lead.id), (r) => r.body.assessments[0]?.status === 'beoordeeld');
     const a = d.body.assessments[0];
@@ -137,13 +145,21 @@ describe('import, beoordeling (simulatie), controle en CRM', () => {
     expect(l.finalLabel).toBe('TWIJFEL');
   });
 
-  it('F6 gespreksvoorbereiding (simulatie): opslaan, bewerken, terugvinden', async () => {
-    const lead = (await u.post('/api/leads', { company: { ...COMPANY, bedrijfsnaam: 'Gesprek B.V.' }, crm: CRM })).body;
+  it('F6 gespreksvoorbereiding (Claude, nagebootst): beoordeling gaat mee, CRM niet; opslaan, bewerken, terugvinden', async () => {
+    const lead = (await u.post('/api/leads', { company: { ...co('Gesprek B.V.') }, crm: CRM })).body;
+    await u.post('/api/assessments', { leadIds: [lead.id] });
+    await until(() => u.get('/api/leads/' + lead.id), (r) => r.body.lead.assessmentStatus === 'beoordeeld');
     const p = await u.post(`/api/leads/${lead.id}/preparations`);
     expect(p.status).toBe(201);
+    expect(p.body.mode).toBe('claude');
     expect(p.body.content.openingsvragen.length).toBe(3);
+    expect(p.body.content.productgroepen).toEqual(['Gevogelte / kip']);
+    expect(p.body.content.samenvatting).toBe('Testsamenvatting.');
     expect(p.body.content.producten).toEqual([]);
-    for (const v of Object.values(CRM)) expect(JSON.stringify(p.body.sentPayload)).not.toContain(v);
+    const req = JSON.stringify(s.claude!.state.requests.at(-1)!.body);
+    expect(req).toContain('Gesprek B.V.');
+    expect(req).toContain('WARM');
+    for (const v of Object.values(CRM)) { expect(JSON.stringify(p.body.sentPayload)).not.toContain(v); expect(req).not.toContain(v); }
     const e = await u.patch('/api/preparations/' + p.body.id, { content: { ...p.body.content, doel: 'Aangepast doel' } });
     expect(e.body.editedContent.doel).toBe('Aangepast doel');
     expect(e.body.content.doel).not.toBe('Aangepast doel');
@@ -151,7 +167,7 @@ describe('import, beoordeling (simulatie), controle en CRM', () => {
   });
 
   it('F7 CRM: status, notitie, contactmoment, vervolgactie en tijdlijn', async () => {
-    const lead = (await u.post('/api/leads', { company: { ...COMPANY, bedrijfsnaam: 'CRM B.V.' } })).body;
+    const lead = (await u.post('/api/leads', { company: { ...co('CRM B.V.') } })).body;
     expect((await u.patch('/api/leads/' + lead.id, { commercialStatus: 'bestaat_niet' })).status).toBe(400);
     await u.patch('/api/leads/' + lead.id, { commercialStatus: 'gesprek_gepland' });
     await u.post(`/api/leads/${lead.id}/activities`, { type: 'notitie', text: 'Interesse in kipproducten' });
@@ -172,25 +188,21 @@ describe('import, beoordeling (simulatie), controle en CRM', () => {
   });
 
   it('F8 verwijderen van een lead verwijdert ook gekoppelde gegevens', async () => {
-    const lead = (await u.post('/api/leads', { company: { ...COMPANY, bedrijfsnaam: 'Weg B.V.' } })).body;
+    const lead = (await u.post('/api/leads', { company: { ...co('Weg B.V.') } })).body;
     await u.post(`/api/leads/${lead.id}/activities`, { type: 'notitie', text: 'x' });
     await u.del('/api/leads/' + lead.id);
     expect((await u.get('/api/leads/' + lead.id)).status).toBe(404);
     expect(s.store.list('activities', 'dev-accountmanager', (a: any) => a.leadId === lead.id).length).toBe(0);
   });
 
-  it('F9 demodata: 22 fictieve leads met .example-websites, scenario’s aanvulbaar, apart verwijderbaar', async () => {
+  it('F9 geen demo- of simulatiefuncties meer: geen vooraf ingevulde bedrijven of scores', async () => {
     const v = client(s.base); await v.login('b');
-    expect((await v.post('/api/demo/load')).body.created).toBe(22);
-    const leads = (await v.get('/api/leads')).body;
-    expect(leads.every((l: any) => l.isDemo && (!l.company.website || /\.example(\/|$)/.test(l.company.website)))).toBe(true);
-    const sc = await v.post('/api/demo/prepare-scenarios');
-    expect(sc.body.queued).toBeGreaterThan(10);
-    const dash = await until(() => v.get('/api/dashboard'), (r) => r.body.inBehandeling === 0);
-    expect(dash.body.demo).toBe(true);
-    expect(dash.body.overeenstemming.gecontroleerd).toBe(1);
-    expect((await v.get('/api/preparations')).body.length).toBe(1);
-    expect((await v.del('/api/demo')).body.deleted).toBe(22);
+    expect((await v.post('/api/demo/load')).status).toBe(404);
+    expect((await v.post('/api/demo/prepare-scenarios')).status).toBe(404);
+    expect((await v.get('/api/leads')).body).toEqual([]);
+    const cfg = (await v.get('/api/config')).body;
+    expect(cfg).not.toHaveProperty('assessmentMode');
+    expect(cfg).toMatchObject({ makeConfigured: true, claudeConfigured: true });
   });
 
   it('F10 export en verwijderen van alle eigen gegevens', async () => {
@@ -229,13 +241,12 @@ describe('Make-koppeling (met nagebootste Make-webhook, lokaal)', () => {
     await new Promise<void>((r) => fake.listen(0, r));
     const url = `http://127.0.0.1:${(fake.address() as AddressInfo).port}/hook`;
     // https-eis geldt voor echte configuratie; in de test wordt een lokale nep-webhook gebruikt
-    s = await startApp({ assessmentMode: 'simulatie', makeWebhookUrl: url, makeWebhookSecret: 'test-webhook-geheim', makeCallbackSecret: 'test-callback-geheim', publicBaseUrl: 'http://localhost:9999' });
-    s.cfg.assessmentMode = 'make';
+    s = await startApp({ makeWebhookUrl: url, makeWebhookSecret: 'test-webhook-geheim', makeCallbackSecret: 'test-callback-geheim', publicBaseUrl: 'http://localhost:9999' });
     u = client(s.base); await u.login();
   });
   afterAll(async () => { await s.close(); fake.close(); });
 
-  const newLead = async (naam: string, crm = CRM) => (await u.post('/api/leads', { company: { ...COMPANY, bedrijfsnaam: naam }, crm })).body;
+  const newLead = async (naam: string, crm = CRM) => (await u.post('/api/leads', { company: co(naam), crm })).body;
 
   it('M1 verzoek naar Make: geheim in header, alleen gefilterde velden, opaque ID', async () => {
     mode = 'accept'; received = [];
@@ -323,5 +334,117 @@ describe('Make-koppeling (met nagebootste Make-webhook, lokaal)', () => {
     s.assessments.expireStale();
     s.cfg.makeTimeoutSeconds = 120;
     expect((await u.get('/api/leads/' + lead.id)).body.lead.assessmentStatus).toBe('verwerking_mislukt');
+  });
+});
+
+describe('zonder koppelingen: nooit een (gesimuleerde) score', () => {
+  let s: Awaited<ReturnType<typeof startApp>>;
+  let u: ReturnType<typeof client>;
+  beforeAll(async () => { s = await startApp({}, [], { integrations: false }); u = client(s.base); await u.login(); });
+  afterAll(() => s.close());
+
+  it('N1 beoordelen zonder Make-koppeling: 409 "Beoordeling nog niet uitgevoerd", geen score of label', async () => {
+    const lead = (await u.post('/api/leads', { company: COMPANY })).body;
+    const r = await u.post('/api/assessments', { leadIds: [lead.id] });
+    expect(r.status).toBe(409);
+    expect(r.body.error).toMatch(/^Beoordeling nog niet uitgevoerd/);
+    const d = (await u.get('/api/leads/' + lead.id)).body;
+    expect(d.assessments).toEqual([]);
+    expect(d.lead.finalLabel).toBeNull();
+    expect(d.lead.assessmentStatus).not.toBe('beoordeeld');
+    expect((await u.get(`/api/leads/${lead.id}/ai-preview?purpose=leadbeoordeling`)).body.configured).toBe(false);
+  });
+  it('N2 zonder Claude-koppeling: geen voorbereiding en geen opzoeken (409), niets nagebootst', async () => {
+    const lead = (await u.post('/api/leads', { company: { ...co('Zonder Claude') } })).body;
+    expect((await u.post(`/api/leads/${lead.id}/preparations`)).status).toBe(409);
+    expect((await u.post('/api/research', { naam: 'Iets' })).status).toBe(409);
+    expect((await u.post(`/api/leads/${lead.id}/research`)).status).toBe(409);
+    const cfg = (await u.get('/api/config')).body;
+    expect(cfg).toMatchObject({ makeConfigured: false, claudeConfigured: false });
+  });
+  it('N3 geen Math.random of simulatiecode in server en gedeelde logica', () => {
+    const files = ['server', 'shared'].flatMap((d) => fs.readdirSync(d).filter((f) => f.endsWith('.ts')).map((f) => path.join(d, f)));
+    for (const f of files) {
+      const t = fs.readFileSync(f, 'utf8');
+      expect(t, f).not.toMatch(/Math\.random/);
+      expect(t, f).not.toMatch(/simulateClassification|simulatePrep/);
+    }
+  });
+});
+
+describe('klantprofiel: dubbelen en openbare bedrijfsinformatie (nagebootste Claude)', () => {
+  let s: Awaited<ReturnType<typeof startApp>>;
+  let u: ReturnType<typeof client>;
+  beforeAll(async () => { s = await startApp(); u = client(s.base); await u.login(); });
+  afterAll(() => s.close());
+
+  it('D1 één profiel per bedrijf: zelfde naam+land of zelfde website geeft 409 met bestaand ID', async () => {
+    const a = (await u.post('/api/leads', { company: { ...EMPTY, bedrijfsnaam: 'Uniek B.V.', land: 'Nederland', website: 'https://www.uniek.example/' } })).body;
+    const b = await u.post('/api/leads', { company: { ...EMPTY, bedrijfsnaam: 'uniek', land: 'Nederland' } });
+    expect(b.status).toBe(409);
+    expect(b.body.existingId).toBe(a.id);
+    const c = await u.post('/api/leads', { company: { ...EMPTY, bedrijfsnaam: 'Andere naam', website: 'uniek.example' } });
+    expect(c.status).toBe(409);
+    expect((await u.post('/api/leads', { company: { ...EMPTY, bedrijfsnaam: 'Uniek B.V.', land: 'België' } })).status).toBe(201);
+  });
+
+  it('R1 opzoeken: alleen naam/website/land naar Claude, persoonsgegevens gefilterd, bronnen getoond, herkomst openbaar', async () => {
+    const r = await u.post('/api/research', { naam: 'Testbedrijf', website: '', land: 'Nederland' });
+    expect(r.status).toBe(200);
+    expect(r.body.info.status).toBe('gevonden');
+    expect(r.body.profile.company.omschrijving).not.toContain('jan.tester@');
+    expect(r.body.profile.algemeenEmail).toBe('info@testbedrijf.example');
+    expect(r.body.info.bronnen).toContain('https://testbedrijf.example/over-ons');
+    expect(r.body.info.error).toMatch(/niet alle genoemde bronnen/i);
+    const sent = s.claude!.state.requests.at(-1)!.body;
+    expect(sent.tools.map((t: any) => t.type)).toEqual(['web_search_20260318', 'web_fetch_20260318']);
+    const l = (await u.post('/api/leads', { company: r.body.profile.company, crm: { algemeenEmail: r.body.profile.algemeenEmail }, researchToken: r.body.token })).body;
+    expect(l.herkomst['company.branche']).toBe('openbaar');
+    expect(l.herkomst['crm.algemeenEmail']).toBe('openbaar');
+    expect(l.research.status).toBe('gevonden');
+    expect((await u.post('/api/research', { naam: 'Testbedrijf' })).body.duplicate.id).toBe(l.id);
+  });
+
+  it('R2 meerdere bedrijven: kandidaten, geen profiel; niet gevonden: wat ontbreekt', async () => {
+    const m = (await u.post('/api/research', { naam: 'Dubbelnaam' })).body;
+    expect(m.info.status).toBe('meerdere');
+    expect(m.info.kandidaten.length).toBe(2);
+    expect(m.profile).toBeNull();
+    const n = (await u.post('/api/research', { naam: 'Onvindbaar' })).body;
+    expect(n.info.status).toBe('niet_gevonden');
+    expect(n.info.ontbrekend).toEqual(['branche', 'omvang']);
+  });
+
+  it('R3 bestaande lead aanvullen: alleen lege velden, eigen invoer blijft staan; CRM gaat niet mee', async () => {
+    const lead = (await u.post('/api/leads', { company: { ...EMPTY, bedrijfsnaam: 'Aanvul B.V.', branche: 'Eigen branche' }, crm: CRM })).body;
+    const r = await u.post(`/api/leads/${lead.id}/research`);
+    expect(r.status).toBe(200);
+    expect(r.body.company.branche).toBe('Eigen branche');
+    expect(r.body.company.omvang).toMatch(/6 vestigingen/);
+    expect(r.body.herkomst['company.branche']).toBe('handmatig');
+    expect(r.body.herkomst['company.omvang']).toBe('openbaar');
+    for (const v of Object.values(CRM)) expect(JSON.stringify(s.claude!.state.requests.at(-1)!.body)).not.toContain(v);
+  });
+
+  it('R4 bulk opzoeken na import met voortgang via onderzoeksstatus', async () => {
+    const ids = [] as string[];
+    for (const n of ['Bulk Een', 'Bulk Twee']) ids.push((await u.post('/api/leads', { company: { ...EMPTY, bedrijfsnaam: n } })).body.id);
+    expect((await u.post('/api/research/bulk', { leadIds: ids })).body.queued).toBe(2);
+    const leads = await until(() => u.get('/api/leads'), (r) => r.body.filter((l: any) => ids.includes(l.id)).every((l: any) => l.research?.status === 'gevonden'));
+    expect(leads.body.filter((l: any) => ids.includes(l.id)).every((l: any) => l.company.branche)).toBe(true);
+  });
+
+  it('S1 afwijkende deelscore van Make (zelfde totaal) geeft Controle nodig', async () => {
+    s.make!.state.mode = 'sync';
+    const lead = (await u.post('/api/leads', { company: { ...co('Deelscore B.V.') } })).body;
+    // eerst normaal: deelscores komen overeen
+    await u.post('/api/assessments', { leadIds: [lead.id] });
+    const ok = await until(() => u.get('/api/leads/' + lead.id), (r) => r.body.lead.assessmentStatus !== 'in_behandeling');
+    expect(ok.body.lead.assessmentStatus).toBe('beoordeeld');
+    s.make!.state.mode = 'mismatch';
+    await u.post('/api/assessments', { leadIds: [lead.id], force: true });
+    const bad = await until(() => u.get('/api/leads/' + lead.id), (r) => r.body.lead.assessmentStatus !== 'in_behandeling');
+    expect(bad.body.lead.assessmentStatus).toBe('controle_nodig');
+    s.make!.state.mode = 'sync';
   });
 });

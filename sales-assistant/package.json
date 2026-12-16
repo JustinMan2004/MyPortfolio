@@ -15,6 +15,7 @@
     "screenshots": "tsx scripts/screenshots.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.21.0",
     "dotenv": "^17.4.2",
     "express": "^4.22.3",
     "lucide-react": "^0.546.0",

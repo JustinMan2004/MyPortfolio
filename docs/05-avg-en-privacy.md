@@ -89,7 +89,10 @@ Anthropic, Make/Celonis, Supabase en Render zijn (deels) buiten de EER gevestigd
 ## 14. Gebruik van AI-diensten
 - Leadbeoordeling: Claude classificeert alleen; score en label komen uit vaste, controleerbare regels.
 - Gespreksvoorbereiding: Claude maakt voorstellen. De app controleert achteraf (alleen artikelnummers uit de catalogus, geen productadvies bij knock-out). De prompt verbiedt het verzinnen van namen, prijzen, certificeringen en klantrelaties.
-- Elke AI-uitkomst is herkenbaar als AI-inschatting of als simulatie.
+- Elke AI-uitkomst is herkenbaar als AI-inschatting. Er zijn geen gesimuleerde uitkomsten meer; zonder koppeling toont de app "Beoordeling nog niet uitgevoerd".
+- **Opzoeken van bedrijfsinformatie** (Claude met webzoekfunctie): alleen bedrijfsnaam, website, land en plaats gaan naar Anthropic. Wat terugkomt, wordt gefilterd op persoonsgegevens en door de gebruiker gecontroleerd. De opdracht aan Claude verbiedt namen en persoonlijke contactgegevens van medewerkers.
+- **Eenmanszaken.** Bij een eenmanszaak of vof kan de bedrijfsnaam een persoonsnaam zijn, en is bedrijfsinformatie dus mogelijk een persoonsgegeven. De app herkent een naam met aanspreekvorm. Een "kale" persoonsnaam als bedrijfsnaam herkent ze niet altijd: **Restrisico, beoordeling door de gebruiker**.
+- **Herkomst van contactgegevens** wordt intern bijgehouden (openbaar, handmatig, import, voorbeeld). Voorbeeldcontactgegevens krijgen geen bel- of maillink, zodat niemand per ongeluk wordt benaderd.
 - De indeling onder de EU AI-verordening is **Nog te verifiëren**.
 
 ## 15. Menselijke controle
@@ -116,6 +119,8 @@ Wie meldt namens Jan Zandbergen: **Nog te verifiëren / besluit nodig**.
 | Exportbestanden met CRM-gegevens worden verspreid | CRM alleen na expliciete keuze, waarschuwing | Middel |
 | xlsx-bibliotheek (0.18.5) met bekende kwetsbaarheden | Parsen alleen in de browser van de gebruiker, groottelimiet, server valideert opnieuw | Laag |
 | Openbare repository | Geen echte gegevens, catalogus of geheimen in git | Laag |
+| Opgezochte informatie bevat toch een persoon (bijv. eenmanszaak, eigenaar genoemd in omschrijving) | Redactie, instructie aan Claude, controle door gebruiker vóór opslaan | Middel |
+| Lokale ontwikkelopslag met echte bedrijfsgegevens | Opslag versleuteld (sleutel wordt automatisch lokaal aangemaakt); `data/` en `.env` staan niet in git; geen echte persoonsgegevens invoeren | Laag |
 
 ## 19. Benodigde goedkeuring van Jan Zandbergen
 Vóór gebruik met echte gegevens zijn nodig: (1) akkoord op het doel en de rechtsgrond, met een vastgelegde belangenafweging; (2) beoordeling en acceptatie van de verwerkersovereenkomsten (Anthropic, Make, Supabase, hosting); (3) een besluit over de pre-DPIA of DPIA; (4) bewaartermijnen; (5) de datalekprocedure; (6) wie toegang krijgt en wie beheert; (7) opname in het verwerkingsregister (voorzet in `06`); (8) toestemming voor het gebruik en de kosten van de externe diensten.

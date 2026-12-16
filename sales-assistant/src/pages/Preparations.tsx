@@ -3,7 +3,7 @@ import { ArrowLeft, Copy, Download, MessagesSquare, Pencil, Printer, Save, Trash
 import { api } from '../api';
 import { useApi, fmtDateTime } from '../hooks';
 import { go } from '../router';
-import { Alert, Button, Card, EmptyState, ModeBadge, PageHeader, Spinner, inputCls, useToast } from '../ui';
+import { Alert, Button, Card, EmptyState, PageHeader, Spinner, inputCls, useToast } from '../ui';
 import type { Preparation, PrepContent } from '../../shared/types';
 
 type PrepWithName = Preparation & { bedrijfsnaam: string };
@@ -31,7 +31,7 @@ function PrepList() {
                   <td className="px-3 py-2"><a className="font-medium text-brand-800 hover:underline" href={`#/voorbereiding/${p.id}`}>{p.bedrijfsnaam || '(lead verwijderd)'}</a></td>
                   <td className="px-3 py-2">{fmtDateTime(p.createdAt)}</td>
                   <td className="px-3 py-2">{fmtDateTime(p.updatedAt)}{p.editedContent && ' (bewerkt)'}</td>
-                  <td className="px-3 py-2"><ModeBadge mode={p.mode} /></td>
+                  <td className="px-3 py-2">{p.mode === 'simulatie' ? <span className="text-xs text-violet-800">Oude simulatie (geen AI)</span> : 'Claude'}</td>
                 </tr>
               ))}
             </tbody>
@@ -42,13 +42,23 @@ function PrepList() {
   );
 }
 
+const arr = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []);
+const fill = (c: PrepContent): PrepContent => ({ ...c, samenvatting: c.samenvatting ?? '', waaromInteressant: c.waaromInteressant ?? '', analyseBeoordeling: c.analyseBeoordeling ?? '', klantbehoeften: arr(c.klantbehoeften), productgroepen: arr(c.productgroepen), kansen: arr(c.kansen), verdiepend: arr(c.verdiepend), vervolgstappen: arr(c.vervolgstappen) });
+
 function toText(name: string, c: PrepContent): string {
-  const L = [`Gespreksvoorbereiding – ${name}`, '', 'DOEL', c.doel || 'Onbekend', '', 'OPENINGSVRAGEN'];
+  const L = [`Gespreksvoorbereiding – ${name}`, ''];
+  const block = (t: string, v: string) => { if (v) L.push(t, v, ''); };
+  const list = (t: string, v: string[]) => { if (v.length) { L.push(t); v.forEach((x) => L.push('- ' + x)); L.push(''); } };
+  block('BEDRIJFSSAMENVATTING', c.samenvatting); block('WAAROM INTERESSANT (OF NIET)', c.waaromInteressant); block('ANALYSE LEADBEOORDELING', c.analyseBeoordeling);
+  list('MOGELIJKE KLANTBEHOEFTEN', c.klantbehoeften); list('RELEVANTE PRODUCTGROEPEN JAN ZANDBERGEN', c.productgroepen); list('KANSEN', c.kansen);
+  L.push('DOEL', c.doel || 'Onbekend', '', 'OPENINGSVRAGEN');
   c.openingsvragen.forEach((q, i) => L.push(`${i + 1}. ${q.vraag}${q.waarom ? ` (waarom: ${q.waarom})` : ''}`));
   if (!c.openingsvragen.length) L.push('Onbekend');
-  L.push('', 'NOG NAVRAGEN'); c.navragen.forEach((q) => L.push(`[ ] ${q}`)); if (!c.navragen.length) L.push('Niets belangrijks');
+  L.push(''); list('VERDIEPENDE VRAGEN', c.verdiepend);
+  L.push('NOG NAVRAGEN'); c.navragen.forEach((q) => L.push(`[ ] ${q}`)); if (!c.navragen.length) L.push('Niets belangrijks');
   L.push('', 'VERWACHTE BEZWAREN'); c.bezwaren.forEach((b) => L.push(`- "${b.bezwaar}" – ${b.antwoord}`)); if (!c.bezwaren.length) L.push('Onbekend');
-  L.push('', 'PRODUCTADVIES'); c.producten.forEach((p) => L.push(`- ${p.naam} (art. ${p.artikelnummer}): ${p.reden}${p.vraag ? ' Vraag: ' + p.vraag : ''}`)); if (!c.producten.length) L.push('Geen');
+  L.push(''); list('VOORGESTELDE VERVOLGSTAPPEN', c.vervolgstappen);
+  L.push('PRODUCTADVIES'); c.producten.forEach((p) => L.push(`- ${p.naam} (art. ${p.artikelnummer}): ${p.reden}${p.vraag ? ' Vraag: ' + p.vraag : ''}`)); if (!c.producten.length) L.push('Geen');
   L.push('', 'AI-inschattingen: altijd zelf controleren. Geen prijzen, levertijden of certificeringen toezeggen.');
   return L.join('\n');
 }
@@ -61,11 +71,12 @@ function PrepView({ id }: { id: string }) {
   if (error) return <Alert tone="error">{error}</Alert>;
   const p = data!.find((x) => x.id === id);
   if (!p) return <Alert tone="error">Voorbereiding niet gevonden (mogelijk verwijderd of bewaartermijn verstreken).</Alert>;
-  const c = p.editedContent ?? p.content;
+  const c = fill(p.editedContent ?? p.content);
   const sim = p.mode === 'simulatie';
 
   const save = async () => {
-    const u = await api<Preparation>('/preparations/' + id, { method: 'PATCH', body: { content: edit } });
+    const clean = { ...edit!, klantbehoeften: edit!.klantbehoeften.map((x) => x.trim()).filter(Boolean), kansen: edit!.kansen.map((x) => x.trim()).filter(Boolean), verdiepend: edit!.verdiepend.map((x) => x.trim()).filter(Boolean), vervolgstappen: edit!.vervolgstappen.map((x) => x.trim()).filter(Boolean) };
+    const u = await api<Preparation>('/preparations/' + id, { method: 'PATCH', body: { content: clean } });
     setData(data!.map((x) => (x.id === id ? { ...x, ...u } : x))); setEdit(null); toast('Voorbereiding opgeslagen.');
   };
   const remove = async () => { await api('/preparations/' + id, { method: 'DELETE' }); toast('Voorbereiding verwijderd.'); go('leads/' + p.leadId); };
@@ -79,7 +90,7 @@ function PrepView({ id }: { id: string }) {
   return (
     <div className="space-y-5">
       <a href={`#/leads/${p.leadId}`} className="no-print inline-flex items-center gap-1 text-sm text-brand-700 hover:underline"><ArrowLeft size={16} aria-hidden />Terug naar de lead</a>
-      <PageHeader title={`Gespreksvoorbereiding: ${p.bedrijfsnaam}`} subtitle={<span className="flex flex-wrap items-center gap-2">Gemaakt {fmtDateTime(p.createdAt)}{p.editedContent && ` · bewerkt ${fmtDateTime(p.updatedAt)}`} <ModeBadge mode={p.mode} /></span>}
+      <PageHeader title={`Gespreksvoorbereiding: ${p.bedrijfsnaam}`} subtitle={<span className="flex flex-wrap items-center gap-2">Gemaakt {fmtDateTime(p.createdAt)}{p.editedContent && ` · bewerkt ${fmtDateTime(p.updatedAt)}`}{p.model && ` · ${p.model}`}</span>}
         actions={<span className="no-print flex flex-wrap gap-2">
           {!edit && <Button icon={<Pencil size={16} aria-hidden />} onClick={() => setEdit(structuredClone(c))}>Bewerken</Button>}
           <Button icon={<Copy size={16} aria-hidden />} onClick={copy}>Kopiëren</Button>
@@ -87,20 +98,32 @@ function PrepView({ id }: { id: string }) {
           <Button icon={<Printer size={16} aria-hidden />} onClick={() => window.print()}>Afdrukken / PDF</Button>
           <Button variant="danger" icon={<Trash2 size={16} aria-hidden />} onClick={remove} aria-label="Verwijderen" />
         </span>} />
-      <Alert tone={sim ? 'info' : 'warn'} title={sim ? 'Simulatie' : 'AI-inschatting'}>{sim ? 'Deze voorbereiding is gemaakt met vaste sjabloonteksten, zonder AI. Ze laat de werking zien.' : 'Gemaakt door Claude op basis van uitsluitend de getoonde bedrijfsgegevens en beoordeling. Controleer alles zelf; doe geen toezeggingen over prijs, levertijd of certificering.'}</Alert>
+      <Alert tone={sim ? 'info' : 'warn'} title={sim ? 'Simulatie' : 'AI-inschatting'}>{sim ? 'Deze voorbereiding komt uit een oude versie en is gemaakt met vaste sjabloonteksten, zonder AI. Maak een nieuwe voorbereiding met Claude.' : 'Gemaakt door Claude op basis van uitsluitend de getoonde bedrijfsgegevens en beoordeling. Controleer alles zelf; doe geen toezeggingen over prijs, levertijd of certificering.'}</Alert>
 
       {edit ? <Editor value={edit} onChange={setEdit} onCancel={() => setEdit(null)} onSave={save} /> : (
         <div className="grid gap-5 lg:grid-cols-2">
+          {(c.samenvatting || c.waaromInteressant) && <Card tone="ai" title="Bedrijfssamenvatting en waarom (niet) interessant" className="lg:col-span-2">
+            {c.samenvatting && <p className="text-sm">{c.samenvatting}</p>}
+            {c.waaromInteressant && <p className="mt-2 text-sm"><strong>Waarom interessant (of niet): </strong>{c.waaromInteressant}</p>}
+          </Card>}
+          {c.analyseBeoordeling && <Card tone="rules" title="Analyse van de leadbeoordeling"><p className="text-sm">{c.analyseBeoordeling}</p></Card>}
+          {(c.klantbehoeften.length > 0 || c.productgroepen.length > 0) && <Card tone="ai" title="Klantbehoeften en productgroepen">
+            {c.klantbehoeften.length > 0 && <><h3 className="text-xs font-medium text-slate-500">Mogelijke klantbehoeften</h3><ul className="mb-2 list-inside list-disc text-sm">{c.klantbehoeften.map((x, i) => <li key={i}>{x}</li>)}</ul></>}
+            {c.productgroepen.length > 0 && <><h3 className="text-xs font-medium text-slate-500">Relevante productgroepen Jan Zandbergen</h3><ul className="list-inside list-disc text-sm">{c.productgroepen.map((x, i) => <li key={i}>{x}</li>)}</ul></>}
+          </Card>}
+          {c.kansen.length > 0 && <Card tone="ai" title="Kansen"><ul className="list-inside list-disc text-sm">{c.kansen.map((x, i) => <li key={i}>{x}</li>)}</ul></Card>}
           <Card tone="ai" title="Doel van het gesprek"><p className="text-sm">{c.doel || <em className="text-slate-500">Onbekend</em>}</p></Card>
           <Card tone="source" title="Nog navragen (uit ontbrekende informatie)"><p className="mb-2 text-xs text-slate-600">Afgeleid uit de beoordeling, niet door AI bedacht.</p>
             {c.navragen.length ? <ul className="space-y-1 text-sm">{c.navragen.map((q) => <li key={q}>☐ {q}</li>)}</ul> : <p className="text-sm text-slate-600">Er ontbreekt geen belangrijke informatie volgens de beoordeling.</p>}</Card>
           <Card tone="ai" title="Openingsvragen">
             {c.openingsvragen.length ? <ol className="list-inside list-decimal space-y-2 text-sm">{c.openingsvragen.map((q, i) => <li key={i}>{q.vraag}{q.waarom && <p className="ml-5 text-xs text-slate-600">Waarom: {q.waarom}</p>}</li>)}</ol> : <p className="text-sm italic text-slate-500">Onbekend</p>}
           </Card>
-          <Card tone="ai" title="Verwachte bezwaren">
+          {c.verdiepend.length > 0 && <Card tone="ai" title="Verdiepende vragen"><ol className="list-inside list-decimal space-y-1 text-sm">{c.verdiepend.map((x, i) => <li key={i}>{x}</li>)}</ol></Card>}
+          <Card tone="ai" title="Verwachte bezwaren en mogelijke reactie">
             {c.bezwaren.length ? <dl className="space-y-2 text-sm">{c.bezwaren.map((b, i) => <div key={i}><dt className="font-medium">“{b.bezwaar}”</dt><dd className="text-slate-700">{b.antwoord}</dd></div>)}</dl> : <p className="text-sm italic text-slate-500">Onbekend</p>}
           </Card>
-          <Card tone="ai" title="Productadvies" className="lg:col-span-2">
+          {c.vervolgstappen.length > 0 && <Card tone="ai" title="Voorgestelde vervolgstappen"><ul className="list-inside list-disc text-sm">{c.vervolgstappen.map((x, i) => <li key={i}>{x}</li>)}</ul></Card>}
+          <Card tone="ai" title="Productadvies (alleen uit de catalogus)" className="lg:col-span-2">
             {c.producten.length ? <ul className="space-y-2 text-sm">{c.producten.map((x) => <li key={x.artikelnummer}><strong>{x.naam}</strong> <span className="text-slate-500">art. {x.artikelnummer}</span><p>{x.reden}</p>{x.vraag && <p className="text-xs text-slate-600">Vraag aan de klant: {x.vraag}</p>}</li>)}</ul>
               : <p className="text-sm text-slate-600">Geen productadvies. Dit gebeurt bij een knock-out, of als er geen productcatalogus is geladen: de app verzint geen producten.</p>}
             {c.genegeerd > 0 && <p className="mt-2 text-xs text-slate-600">{c.genegeerd} voorstel(len) genegeerd omdat het artikelnummer niet in de catalogus staat.</p>}
@@ -120,6 +143,12 @@ function Editor({ value: c, onChange, onCancel, onSave }: { value: PrepContent; 
   return (
     <Card title="Bewerken">
       <div className="space-y-4">
+        <div><label htmlFor="ed-sam" className="text-sm font-medium">Bedrijfssamenvatting</label><textarea id="ed-sam" rows={3} className={inputCls} value={c.samenvatting} onChange={(e) => set({ samenvatting: e.target.value })} /></div>
+        <div><label htmlFor="ed-waarom" className="text-sm font-medium">Waarom interessant (of niet)</label><textarea id="ed-waarom" rows={2} className={inputCls} value={c.waaromInteressant} onChange={(e) => set({ waaromInteressant: e.target.value })} /></div>
+        {(['klantbehoeften', 'kansen', 'verdiepend', 'vervolgstappen'] as const).map((k) => (
+          <div key={k}><label htmlFor={'ed-' + k} className="text-sm font-medium">{{ klantbehoeften: 'Klantbehoeften', kansen: 'Kansen', verdiepend: 'Verdiepende vragen', vervolgstappen: 'Vervolgstappen' }[k]} (één per regel)</label>
+            <textarea id={'ed-' + k} rows={3} className={inputCls} value={c[k].join('\n')} onChange={(e) => set({ [k]: e.target.value.split('\n') } as Partial<PrepContent>)} /></div>
+        ))}
         <div><label htmlFor="ed-doel" className="text-sm font-medium">Doel</label><textarea id="ed-doel" rows={2} className={inputCls} value={c.doel} onChange={(e) => set({ doel: e.target.value })} /></div>
         <fieldset className="space-y-2"><legend className="text-sm font-medium">Openingsvragen</legend>
           {c.openingsvragen.map((q, i) => (

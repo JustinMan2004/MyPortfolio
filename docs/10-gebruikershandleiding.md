@@ -1,92 +1,147 @@
 # 10 – Gebruikershandleiding Sales Assistant
 
-Voor de accountmanager. Er is geen technische kennis nodig. De afbeeldingen tonen **fictieve** demogegevens.
+Deze handleiding is voor de accountmanager. Technische kennis is niet nodig.
+
+- De afbeeldingen tonen de app **zonder koppelingen**, met één fictief voorbeeldbedrijf.
+- Dit is een praktijkcase van een student en geen officieel product van Jan Zandbergen.
 
 ## 1. Inloggen
-Open de app via het adres dat je van de beheerder hebt gekregen. Vul je e-mailadres en wachtwoord in en klik op **Inloggen**. Zelf een account aanmaken kan niet; vraag dit aan de beheerder. (In de ontwikkelversie staat er de knop **Doorgaan als ontwikkelgebruiker**.)
+Open de app via het adres dat je van de beheerder hebt gekregen. Log in met je e-mailadres en wachtwoord. In de ontwikkelversie klik je op **Doorgaan als ontwikkelgebruiker**.
+
 ![Inloggen](screenshots/01-inloggen.png)
 
-## 2. Dashboard begrijpen
-Het dashboard laat zien hoeveel leads er zijn, per label (WARM, TWIJFEL, KOUD) en per status. Daarnaast zie je wat aandacht nodig heeft (bijvoorbeeld *Controle nodig* of *Verwerking mislukt*), welke vervolgacties vandaag of te laat zijn, en hoe vaak jij het met de AI eens was. Klik op een tegel om de bijbehorende leads te zien.
-![Dashboard](screenshots/03-dashboard.png)
+## 2. Dashboard
+Het dashboard laat zien:
+- het aantal leads, hoeveel daarvan beoordeeld zijn en hoeveel niet;
+- de verdeling over WARM, TWIJFEL en KOUD;
+- de meest interessante leads;
+- open en te late vervolgacties;
+- recent beoordeelde leads.
 
-## 3. Leadlijst importeren
-1. Klik links op **Leads importeren**.
-2. Download eventueel het **Excel-sjabloon** of **CSV-sjabloon** en vul het in.
-3. Kies je bestand (Excel of CSV, maximaal 5 MB en 1000 regels).
-4. Controleer bij *Kolommen koppelen* of elke kolom bij het juiste veld staat. Alleen *Bedrijfsnaam* is verplicht.
-5. Klik op **Controleren** en daarna op importeren.
+Links onderin zie je of de koppelingen met **Make** en **Claude** actief zijn.
 
-![Stap 1](screenshots/10-import-stap1.png)
-![Kolommen koppelen](screenshots/11-import-kolommen.png)
+![Dashboard leeg](screenshots/02-dashboard-leeg.png)
 
-## 4. Foutieve import corrigeren
-Na *Controleren* krijgt elke regel een status: **geldig**, **waarschuwing**, **fout**, **leeg** of **dubbel**. Foutregels en lege regels worden niet geïmporteerd. Dubbele regels worden alleen geïmporteerd als je dat aanvinkt. Pas het bestand aan (bijvoorbeeld een ontbrekende bedrijfsnaam), klik op **Ander bestand** en importeer opnieuw. Klopt de koppeling van de kolommen niet, klik dan op **Koppeling aanpassen**.
-![Controle](screenshots/12-import-controle.png)
+## 3. Een bedrijf toevoegen
+1. Ga naar **Leads** en klik op **Bedrijf toevoegen**.
+2. Vul de **naam** of de **website** in. Land en plaats helpen als dezelfde naam in meerdere landen bestaat.
+3. Kies een van twee opties:
+   - **Openbare informatie opzoeken**, als Claude gekoppeld is. De app zoekt op het web naar openbare bedrijfsgegevens en laat de bronnen zien. Vindt ze meerdere bedrijven met deze naam, dan kies je het juiste.
+   - **Zelf invullen.**
+4. **Controleer** alle gegevens en pas ze zo nodig aan. Klik daarna op **Klantprofiel opslaan**.
 
-## 5. Beoordeling starten
-Na de import klik je op **Geïmporteerde leads laten beoordelen**. Of: ga naar **Leads**, vink leads aan en klik op **Laten beoordelen**. Er opent een venster dat precies laat zien wat er naar de AI gaat. Klik op **Versturen voor beoordeling**. Tijdens de verwerking staat de status op *In behandeling*. Is er iets mislukt, klik dan op **Mislukte opnieuw**.
-![Transparantie](screenshots/05-transparantie-privacycontrole.png)
+Elk bedrijf heeft één profiel. Staat het bedrijf er al, dan krijg je een link naar het bestaande profiel.
 
-## 6. Resultaten interpreteren
-- **WARM**: hoge score, waarschijnlijk interessant. Neem snel contact op.
-- **TWIJFEL**: eerst aanvullen of controleren.
-- **KOUD**: lage score of een knock-out, zoals een concurrent of een te kleine afnemer.
-- **Regelstatus** OK / AANVULLEN / CONTROLEREN zegt of er genoeg informatie was.
-In de tabel *Vaste scoringsregels* zie je per regel hoeveel punten er zijn gegeven en waarom.
-![Leadoverzicht](screenshots/04-leadoverzicht.png)
+Is er te weinig informatie, dan meldt de app **"Onvoldoende informatie voor een betrouwbare beoordeling"** en zie je wat ontbreekt.
 
-## 7. Feiten vs. AI-inschattingen
-Op de detailpagina van een lead heeft elk soort informatie een eigen kaart:
-- **Aangeleverde informatie** = feiten uit jouw bestand.
-- **AI-inschatting** = wat de AI denkt. Dit kan fout zijn.
-- **Vaste scoringsregels** = de rekensom.
-- **Menselijke beoordeling** = jouw oordeel.
-- **Contact (CRM)** = jouw eigen gegevens, die nooit naar AI gaan.
-Een grijs label **Simulatie** betekent dat er geen echte AI is gebruikt.
-![Leaddetail](screenshots/06-leaddetail.png)
+![Bedrijf toevoegen](screenshots/03-bedrijf-toevoegen.png)
 
-## 8. Beoordeling aanpassen
-Klik in de kaart *Menselijke beoordeling* op **Goedkeuren**, **Aanpassen** of **Afwijzen**. Bij aanpassen of afwijzen vul je een reden in en klik je op **Vastleggen**. De oorspronkelijke AI-uitkomst blijft bewaard. Jouw oordeel telt mee in de overeenstemming op het dashboard.
-![Menselijke controle](screenshots/07-menselijke-controle-en-crm.png)
+## 4. Een lijst importeren (Excel of CSV)
+1. Kies **Leads importeren** en dan je bestand (maximaal 5 MB en 1000 regels).
+2. Koppel de kolommen. Alleen *Bedrijfsnaam* is verplicht.
+3. Klik op **Controleren** en daarna op importeren. Foutieve, lege en dubbele regels worden niet geïmporteerd.
+4. Na de import kun je **Bedrijfsinformatie opzoeken**. Een voortgangsbalk laat zien hoe ver het opzoeken is. Daarna kun je **Laten beoordelen**.
 
-## 9. Gespreksvoorbereiding genereren
-Klik in het leadoverzicht bij een lead op **Voorbereiden**, of in de lead op **Gesprek voorbereiden**. Controleer wat er naar de AI gaat en klik op **Voorbereiding maken**. Je kunt de voorbereiding **Bewerken**, **Kopiëren**, **Downloaden** of **Afdrukken / PDF**. Alle voorbereidingen staan ook onder **Gespreksvoorbereiding** in het menu. Controleer productadvies altijd zelf.
-![Voorbereiding](screenshots/09-gespreksvoorbereiding.png)
+![Import](screenshots/10-import-stap1.png)
 
-## 10. Notities toevoegen
-In de lead kies je onder *Contact (CRM)* **Notitie** of **Contactmoment**, typ de tekst en klik op **Toevoegen**. Noteer liever een functie ("inkoper") dan een naam.
+## 5. Het klantprofiel
+Elk bedrijf heeft zes tabbladen:
 
-## 11. Vervolgactie plannen
-In de lead vul je bij *Vervolgactie* een omschrijving en een datum in en klik je op **Plannen**. Onder **Vervolgacties** in het menu zie je alle open acties. Acties die te laat zijn, worden rood gemarkeerd. Vink een actie af als die klaar is.
-![Vervolgacties](screenshots/13-vervolgacties.png)
+| Tabblad | Wat je ziet |
+|---|---|
+| **Overzicht** | Openbare bedrijfsinformatie (met bronnen), het bedrijfsprofiel en de commerciële gegevens |
+| **Leadbeoordeling** | De opbouw van de leadscore en jouw eigen beoordeling |
+| **Gespreksvoorbereiding** | Bewaarde voorbereidingen, en een knop om een nieuwe te maken |
+| **Contactgegevens** | Contactpersoon en algemene contactgegevens. Deze gaan **nooit** naar AI |
+| **Notities en geschiedenis** | Notities, contactmomenten en alles wat er met de lead gebeurde |
+| **Vervolgacties** | Geplande acties, open en afgerond |
 
-## 12. Gegevens wijzigen/verwijderen
-- Wijzigen: in de lead klik je op **Bewerken**.
-- Eén of meer leads verwijderen: vink ze aan in **Leads**, klik op **Verwijderen** en daarna op **Definitief verwijderen**. Daarmee worden ook de notities, voorbereidingen en vervolgacties van die lead verwijderd.
-- Alles van jezelf: kies in **Instellingen** *Alles exporteren (JSON)* of *Alles verwijderen*.
+![Klantprofiel](screenshots/04-klantprofiel-overzicht.png)
 
-## 13. Verantwoord omgaan met vertrouwelijke gegevens
-- Zet geen namen, telefoonnummers of e-mailadressen in het veld *Opmerking*. Die horen in *Contact (CRM)*.
-- Lees het venster *Wat gaat er naar AI?* voordat je verstuurt.
-- Exporteer CRM-gegevens alleen als het nodig is, en bewaar exportbestanden niet op gedeelde plekken.
-- Log uit op een gedeelde computer.
-- Denk je dat er iets is uitgelekt? Meld het direct aan je leidinggevende of de privacyverantwoordelijke.
-![Instellingen](screenshots/14-instellingen-privacy.png)
+## 6. Laten beoordelen
+1. Klik op **Laten beoordelen**. Het venster laat precies zien welke gegevens naar de leadbeoordelaar gaan.
+2. De leadbeoordelaar in Make werkt zo:
+   - **Claude** bepaalt wat voor bedrijf het is (de classificatie). Claude geeft zelf geen score.
+   - De **vaste rekenregels** van de oorspronkelijke leadbeoordelaar berekenen de score (0–100) en het label.
 
-## 14. Veelvoorkomende problemen
+Is de koppeling met Make nog niet ingesteld, dan zie je **"Beoordeling nog niet uitgevoerd"**. Er verschijnt dan nooit een geschatte of willekeurige score.
+
+![Niet gekoppeld](screenshots/05-beoordelen-niet-gekoppeld.png)
+
+## 7. De opbouw van de leadscore lezen
+Op het tabblad **Leadbeoordeling** staat per criterium een regel. De criteria zijn: sectorfit, type afnemer, schaal, assortiment, land en inkoopaanwijzing. Per criterium zie je:
+- de **vastgestelde classificatie**, door Claude (paars);
+- de **toegepaste rekenregel**, vast (blauw);
+- de **toegekende punten**;
+- de **onderbouwing**.
+
+Daaronder staan het totaal (maximaal 100), het label, eventuele knock-outs, de ontbrekende informatie, de bronnen en de datum.
+
+De app rekent de uitkomst van Make na. Bij een verschil krijgt de lead **Controle nodig**.
+
+Wat de labels betekenen:
+- **WARM**: hoge prioriteit.
+- **TWIJFEL**: jij beslist; vaak eerst aanvullen.
+- **KOUD**: lage prioriteit of een knock-out.
+
+![Leadbeoordeling](screenshots/06-leadbeoordeling-niet-uitgevoerd.png)
+
+## 8. Beoordeling goedkeuren, aanpassen of afwijzen
+Klik onder de opbouw op **Goedkeuren**, **Aanpassen** of **Afwijzen**. Bij aanpassen en afwijzen is een reden verplicht. De oorspronkelijke uitkomst blijft apart bewaard.
+
+## 9. Gespreksvoorbereiding
+Klik op **Gesprek voorbereiden**: in het leadoverzicht via **Voorbereiden**, of in het klantprofiel. Daarna klik je op **Voorbereiding maken**.
+
+Claude gebruikt het klantprofiel en de leadbeoordeling, maar **geen** contactgegevens. De voorbereiding bevat:
+- een bedrijfssamenvatting en waarom het bedrijf (niet) interessant is;
+- een analyse van de beoordeling;
+- mogelijke klantbehoeften en relevante productgroepen van Jan Zandbergen;
+- kansen;
+- het doel van het gesprek;
+- openings- en verdiepende vragen;
+- bezwaren met een mogelijke reactie;
+- vervolgstappen.
+
+Je kunt de voorbereiding bewerken, kopiëren, downloaden of afdrukken. Controleer alles zelf en doe geen toezeggingen over prijs, levertijd of certificering.
+
+## 10. Contactgegevens, notities en vervolgacties
+- **Contactgegevens.** Gebruik bij voorkeur algemene bedrijfsgegevens, zoals het receptienummer of info@. Voorbeeldgegevens krijgen geen bel- of maillink.
+- **Notities en geschiedenis.** Kies *Notitie* of *Contactmoment*. Noteer liever een functie dan een naam.
+- **Vervolgacties.** Vul een omschrijving en een datum in. Te late acties worden rood.
+
+![Contactgegevens](screenshots/07-contactgegevens.png)
+
+## 11. Leadoverzicht
+De tabel toont per lead: naam, land, branche, score, classificatie, contact, commerciële status en volgende actie. Je kunt zoeken, sorteren en filteren.
+
+Selecteer leads om ze in één keer op te zoeken, te beoordelen, te exporteren of te verwijderen.
+
+![Leadoverzicht](screenshots/08-leadoverzicht.png)
+
+## 12. Instellingen en privacy
+In **Instellingen** zie je:
+- welke koppelingen actief zijn;
+- welke gegevens naar welke AI gaan;
+- de bewaartermijn.
+
+Je kunt hier ook al je gegevens exporteren of verwijderen.
+
+![Instellingen](screenshots/09-instellingen-koppelingen.png)
+
+## 13. Veelvoorkomende problemen
 | Probleem | Oplossing |
 |---|---|
-| "Verwerking mislukt" | Klik in **Leads** op **Mislukte opnieuw**. Blijft het mislukken, meld het dan aan de beheerder. |
-| Status blijft "In behandeling" | Wacht een paar minuten. Na de ingestelde tijd wordt de status vanzelf *Verwerking mislukt*. |
-| "Controle nodig" | De AI-uitkomst was onvolledig of week af. Beoordeel de lead zelf. |
-| Import geeft fouten | Zie stap 4. Controleer of de kolom *Bedrijfsnaam* gevuld is. |
-| Verzending geblokkeerd door privacycontrole | Verwijder de contactgegevens uit *Opmerking* of bevestig bewust dat ze weggelaten mogen worden. |
-| Geen productadvies | Er is geen productcatalogus ingesteld, of de lead is een knock-out. |
-| Uitgelogd | De sessie verloopt na maximaal 8 uur. Log opnieuw in. |
-Kijk ook op de pagina **Help** in de app.
-![Help](screenshots/15-help.png)
+| "Beoordeling nog niet uitgevoerd" | De Make-koppeling is niet ingesteld. Zie `04-make-koppeling.md`. |
+| Knop "Openbare informatie opzoeken" ontbreekt | De Claude-koppeling is niet ingesteld. Vul de gegevens zelf in. |
+| "Meerdere bedrijven gevonden" | Kies het juiste bedrijf, of vul de website of het land in. |
+| "Verwerking mislukt" | Klik in **Leads** op **Mislukte opnieuw**. |
+| "Controle nodig – AANVULLEN" | Er ontbreken kerngegevens. Vul ze aan of zoek ze op, en beoordeel opnieuw. |
+| "Afwijking tussen Make en de app" | Laat de beheerder de Make-kopie controleren (`04`, stap 5 en 6). |
+| Verzending geblokkeerd door de privacycontrole | Haal contactgegevens uit de bedrijfsvelden. |
 
-## 15. Uitloggen
-Klik links onderin op **Uitloggen**. Op de telefoon open je eerst het menu.
-![Mobiel](screenshots/16-mobiel-dashboard.png)
+![Help](screenshots/11-help.png)
+
+## 14. Mobiel en uitloggen
+Op de telefoon open je het menu met de knop linksboven. Uitloggen doe je links onderin.
+
+![Mobiel](screenshots/12-mobiel-leads.png)

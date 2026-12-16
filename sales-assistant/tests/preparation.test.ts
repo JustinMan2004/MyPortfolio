@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { checkPrep, buildPrepPrompt, vragenUitOntbrekend, parseJsonFromText } from '../server/preparation';
+import { checkPrep, buildPrepPrompt, vragenUitOntbrekend } from '../server/preparation';
+import { parseJsonFromText } from '../server/claude';
 
 const catalog = [
   { artikelnummer: '10000001', naam: 'Testartikel kipfilet (fictief)', groep: 'Test', maat: '1 kg' },
@@ -30,7 +31,7 @@ describe('gespreksvoorbereiding: bestaande controles', () => {
   it('G5 prompt bevat de bestaande regels en geen productlijst zonder catalogus', () => {
     const p = buildPrepPrompt({ bedrijfsnaam: 'X' }, {}, []);
     expect(p).toContain('Verzin niets');
-    expect(p).toContain('Geef GEEN producten');
+    expect(p).toContain('Geef GEEN artikelen');
     expect(buildPrepPrompt({ bedrijfsnaam: 'X' }, {}, catalog)).toContain('10000001 | Testartikel kipfilet');
   });
   it('G6 JSON uit een antwoord met codeblok halen', () => {

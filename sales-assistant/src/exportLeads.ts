@@ -11,7 +11,7 @@ export async function exportLeadsXlsx(leads: LeadView[], includeCrm: boolean) {
     const r = l.assessment?.result;
     const base = [l.company.bedrijfsnaam, l.company.branche, l.company.land, l.company.typeKlant, l.company.omvang, l.company.website, l.company.opmerking, l.company.bron,
       r?.label ?? '', r?.score ?? '', r?.status ?? '', l.assessment?.review ? l.finalLabel ?? 'afgewezen' : '', ASSESSMENT_STATUS_LABEL[l.assessmentStatus], COMMERCIAL_STATUS_LABEL[l.commercialStatus],
-      l.assessment ? (l.assessment.mode === 'simulatie' ? 'Simulatie' : 'Make + Claude') : ''];
+      l.assessment ? (l.assessment.mode === 'simulatie' ? 'Oude simulatie (geen AI)' : 'Make + Claude') : ''];
     if (includeCrm) base.push(l.crm.contactpersoon, l.crm.functie, l.crm.email, l.crm.telefoon, l.crm.interneNotities);
     return base.map((v) => (typeof v === 'number' ? v : safeCell(v)));
   });

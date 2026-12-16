@@ -1,19 +1,23 @@
 import express from 'express';
 import type { Request, Response } from 'express';
 import crypto from 'node:crypto';
-import type { AppConfig } from './config';
+import { claudeConfigured, makeConfigured, type AppConfig } from './config';
 import { Store, newId, now } from './store';
 import { authRouter, requireAuth, requireAppHeader } from './auth';
-import { AssessmentService } from './assessment';
-import { buildPrepPrompt, callClaude, checkPrep, loadCatalog, simulatePrep, type CatalogItem } from './preparation';
-import type { Activity, ActivityType, Assessment, CommercialStatus, CompanyFields, CrmFields, FollowUp, Lead, Preparation, PrepContent, PublicConfig, AiLabel } from '../shared/types';
-import { COMMERCIAL_STATUS_LABEL } from '../shared/types';
+import { AssessmentService, MakeNotConfigured } from './assessment';
+import { buildPrepPrompt, checkPrep, generatePrep, loadCatalog, type CatalogItem } from './preparation';
+import { ClaudeNotConfigured } from './claude';
+import { researchCompany, type ResearchOutcome } from './research';
+import type { Activity, ActivityType, Assessment, CommercialStatus, CompanyFields, CrmFields, FieldOrigin, FollowUp, Lead, Preparation, PrepContent, PublicConfig, AiLabel, ResearchInfo } from '../shared/types';
+import { COMMERCIAL_STATUS_LABEL, EMPTY_COMPANY, EMPTY_CRM } from '../shared/types';
 import { buildAiPayload, assessmentContext, scanCompany, type AiPurpose } from '../shared/privacy';
-import { validateRows, type ImportField } from '../shared/importing';
-import { DEMO_LEADS } from '../shared/demoData';
+import { validateRows, normalizeName, normalizeWebsite, type ImportField } from '../shared/importing';
 
-const COMPANY_KEYS: (keyof CompanyFields)[] = ['bedrijfsnaam', 'branche', 'land', 'typeKlant', 'omvang', 'website', 'opmerking', 'bron'];
-const CRM_KEYS: (keyof CrmFields)[] = ['contactpersoon', 'functie', 'email', 'telefoon', 'interneNotities'];
+const COMPANY_KEYS = Object.keys(EMPTY_COMPANY) as (keyof CompanyFields)[];
+const CRM_KEYS = Object.keys(EMPTY_CRM) as (keyof CrmFields)[];
+const ORIGINS: FieldOrigin[] = ['openbaar', 'handmatig', 'import', 'voorbeeld'];
+const PREP_NOT_CONFIGURED = 'Gespreksvoorbereiding nog niet beschikbaar: de Claude-koppeling is nog niet ingesteld (zie Instellingen → Koppelingen).';
+const RESEARCH_NOT_CONFIGURED = 'Bedrijfsinformatie opzoeken is nog niet beschikbaar: de Claude-koppeling is nog niet ingesteld (zie Instellingen → Koppelingen).';
 const COMMERCIAL = Object.keys(COMMERCIAL_STATUS_LABEL) as CommercialStatus[];
 const LABELS: AiLabel[] = ['WARM', 'TWIJFEL', 'KOUD'];
 
@@ -40,9 +44,8 @@ export function createApp(cfg: AppConfig, store: Store, opts: { catalog?: Catalo
   const settingsOf = (uid: string) => store.settings(uid, { retentionDays: cfg.retentionDays });
 
   const publicConfig = (uid?: string): PublicConfig => ({
-    authMode: cfg.authMode, demoMode: cfg.demoMode, assessmentMode: cfg.assessmentMode, preparationMode: cfg.preparationMode,
-    makeConfigured: !!cfg.makeWebhookUrl, claudeConfigured: !!cfg.anthropicApiKey, catalogItems: catalog.length,
-    retentionDays: uid ? settingsOf(uid).retentionDays : cfg.retentionDays,
+    authMode: cfg.authMode, makeConfigured: makeConfigured(cfg), claudeConfigured: claudeConfigured(cfg), claudeModel: cfg.anthropicModel,
+    catalogItems: catalog.length, retentionDays: uid ? settingsOf(uid).retentionDays : cfg.retentionDays, practiceCaseNotice: cfg.practiceCaseNotice,
   });
 
   // ---------- publiek ----------
@@ -65,7 +68,11 @@ export function createApp(cfg: AppConfig, store: Store, opts: { catalog?: Catalo
   api.use(requireAppHeader, requireAuth(cfg));
   const uid = (req: Request) => req.user!.id;
 
-  const leadView = (l: Lead) => {
+  /** Vult ontbrekende velden aan voor leads uit eerdere versies. */
+  const normalizeLead = (l: Lead): Lead => ({ ...l, company: { ...EMPTY_COMPANY, ...l.company }, crm: { ...EMPTY_CRM, ...l.crm }, herkomst: l.herkomst ?? {}, research: l.research ?? null });
+
+  const leadView = (raw: Lead) => {
+    const l = normalizeLead(raw);
     const a = l.latestAssessmentId ? store.get<Assessment>('assessments', l.ownerId, l.latestAssessmentId) : undefined;
     const lastDone = a?.status === 'beoordeeld' ? a : store.list<Assessment>('assessments', l.ownerId, (x) => x.leadId === l.id && x.status === 'beoordeeld').sort((x, y) => y.createdAt.localeCompare(x.createdAt))[0];
     const finalLabel = lastDone?.review?.decision && lastDone.review.decision !== 'goedgekeurd' ? lastDone.review.finalLabel : lastDone?.result?.label ?? null;
@@ -75,18 +82,46 @@ export function createApp(cfg: AppConfig, store: Store, opts: { catalog?: Catalo
   api.get('/me/config', (req, res) => res.json({ ...publicConfig(uid(req)), user: req.user }));
 
   api.get('/leads', (req, res) => {
-    res.json(store.list<Lead>('leads', uid(req)).map(leadView));
+    const o = uid(req);
+    const today = new Date().toISOString().slice(0, 10);
+    const next = new Map<string, FollowUp>();
+    for (const f of store.list<FollowUp>('followUps', o, (x) => !x.done).sort((a, b) => a.dueDate.localeCompare(b.dueDate))) if (!next.has(f.leadId)) next.set(f.leadId, f);
+    const lastContact = new Map<string, string>();
+    for (const a of store.list<Activity>('activities', o, (x) => x.type === 'contactmoment')) if ((lastContact.get(a.leadId) ?? '') < a.at) lastContact.set(a.leadId, a.at);
+    res.json(store.list<Lead>('leads', o).map((l) => {
+      const f = next.get(l.id);
+      return { ...leadView(l), volgendeActie: f ? { title: f.title, dueDate: f.dueDate, teLaat: f.dueDate < today } : null, laatsteContact: lastContact.get(l.id) ?? null };
+    }));
   });
 
   const sanitizeCompany = (b: any, base?: CompanyFields): CompanyFields => {
-    const c = { ...(base ?? { bedrijfsnaam: '', branche: '', land: '', typeKlant: '', omvang: '', website: '', opmerking: '', bron: '' }) };
-    for (const k of COMPANY_KEYS) if (b && b[k] !== undefined) c[k] = str(b[k], k === 'opmerking' ? 2000 : 500);
+    const c = { ...EMPTY_COMPANY, ...(base ?? {}) };
+    for (const k of COMPANY_KEYS) if (b && b[k] !== undefined) c[k] = str(b[k], ['opmerking', 'omschrijving'].includes(k) ? 2000 : k === 'bron' ? 1000 : 500);
     return c;
   };
   const sanitizeCrm = (b: any, base?: CrmFields): CrmFields => {
-    const c = { ...(base ?? { contactpersoon: '', functie: '', email: '', telefoon: '', interneNotities: '' }) };
+    const c = { ...EMPTY_CRM, ...(base ?? {}) };
     for (const k of CRM_KEYS) if (b && b[k] !== undefined) c[k] = str(b[k], k === 'interneNotities' ? 4000 : 300);
     return c;
+  };
+  const sanitizeHerkomst = (b: any): Record<string, FieldOrigin> => {
+    const out: Record<string, FieldOrigin> = {};
+    if (b && typeof b === 'object') for (const [k, v] of Object.entries(b)) if (ORIGINS.includes(v as FieldOrigin) && /^(company|crm)\.\w+$/.test(k)) out[k] = v as FieldOrigin;
+    return out;
+  };
+  /** Herkomst voor alle ingevulde velden die nog geen herkomst hebben. */
+  const fillHerkomst = (company: CompanyFields, crm: CrmFields, origin: FieldOrigin, base: Record<string, FieldOrigin> = {}) => {
+    const h = { ...base };
+    for (const k of COMPANY_KEYS) if (company[k] && !h['company.' + k]) h['company.' + k] = origin;
+    for (const k of CRM_KEYS) if (crm[k] && !h['crm.' + k]) h['crm.' + k] = origin;
+    return h;
+  };
+
+  /** Eén klantprofiel per bedrijf: zelfde genormaliseerde naam + land, of zelfde websitedomein. */
+  const findDuplicate = (ownerId: string, c: CompanyFields, exceptId = ''): Lead | undefined => {
+    const n = normalizeName(c.bedrijfsnaam), land = c.land.trim().toLowerCase(), w = normalizeWebsite(c.website);
+    return store.list<Lead>('leads', ownerId, (l) => l.id !== exceptId).find((l) =>
+      (n && normalizeName(l.company.bedrijfsnaam) === n && (l.company.land || '').trim().toLowerCase() === land) || (!!w && normalizeWebsite(l.company.website) === w));
   };
 
   const createLead = (ownerId: string, company: CompanyFields, crm: CrmFields, extra: Partial<Lead> = {}): Lead => {
@@ -95,23 +130,128 @@ export function createApp(cfg: AppConfig, store: Store, opts: { catalog?: Catalo
       id: newId(), ownerId, createdAt: now(), updatedAt: now(), externalId: '', company, crm, commercialStatus: 'nieuw',
       assessmentStatus: findings.length ? 'controle_nodig' : 'klaar_voor_beoordeling',
       assessmentStatusReason: findings.length ? 'Mogelijke persoonsgegevens in bedrijfsgegevens; eerst controleren.' : '',
-      privacyFindings: findings, privacyConfirmedAt: null, isDemo: false, importBatchId: null, latestAssessmentId: null, ...extra,
+      privacyFindings: findings, privacyConfirmedAt: null, isDemo: false, importBatchId: null, latestAssessmentId: null,
+      herkomst: {}, research: null, ...extra,
     };
     return store.insert('leads', lead);
   };
 
+  // Opgezochte profielen worden kort op de server bewaard, zodat de herkomst "openbaar" betrouwbaar is.
+  const researchCache = new Map<string, { ownerId: string; outcome: ResearchOutcome; at: number }>();
+  const cacheResearch = (ownerId: string, outcome: ResearchOutcome) => {
+    for (const [k, v] of researchCache) if (Date.now() - v.at > 3600_000) researchCache.delete(k);
+    const token = crypto.randomBytes(12).toString('hex');
+    researchCache.set(token, { ownerId, outcome, at: Date.now() });
+    return token;
+  };
+
   api.post('/leads', (req, res) => {
+    const o = uid(req);
     const company = sanitizeCompany(req.body?.company);
     if (!company.bedrijfsnaam) return res.status(400).json({ error: 'Bedrijfsnaam is verplicht.' });
-    const lead = createLead(uid(req), company, sanitizeCrm(req.body?.crm));
-    log(uid(req), lead.id, 'import', 'Lead handmatig toegevoegd.');
+    const dup = findDuplicate(o, company);
+    if (dup) return res.status(409).json({ error: `Dit bedrijf staat al in je leads: "${dup.company.bedrijfsnaam}".`, existingId: dup.id });
+    const crm = sanitizeCrm(req.body?.crm);
+    let herkomst = sanitizeHerkomst(req.body?.herkomst);
+    let research: ResearchInfo | null = null;
+    const cached = typeof req.body?.researchToken === 'string' ? researchCache.get(req.body.researchToken) : undefined;
+    if (cached && cached.ownerId === o && cached.outcome.profile) {
+      const pc = cached.outcome.profile.company;
+      for (const k of COMPANY_KEYS) if (company[k] && pc[k] === company[k]) herkomst['company.' + k] = 'openbaar';
+      if (crm.algemeenTelefoon && crm.algemeenTelefoon === cached.outcome.profile.algemeenTelefoon) herkomst['crm.algemeenTelefoon'] = 'openbaar';
+      if (crm.algemeenEmail && crm.algemeenEmail === cached.outcome.profile.algemeenEmail) herkomst['crm.algemeenEmail'] = 'openbaar';
+      research = cached.outcome.info;
+    }
+    herkomst = fillHerkomst(company, crm, 'handmatig', herkomst);
+    const lead = createLead(o, company, crm, { herkomst, research });
+    log(o, lead.id, 'import', research ? 'Lead toegevoegd met opgezochte openbare bedrijfsinformatie.' : 'Lead handmatig toegevoegd.');
     res.status(201).json(leadView(lead));
+  });
+
+  // ---------- bedrijfsinformatie opzoeken (Claude + webzoeken) ----------
+  api.post('/research', async (req, res) => {
+    if (!claudeConfigured(cfg)) return res.status(409).json({ error: RESEARCH_NOT_CONFIGURED });
+    const q = { naam: str(req.body?.naam, 200), website: str(req.body?.website, 200), land: str(req.body?.land, 80), plaats: str(req.body?.plaats, 120) };
+    if (!q.naam && !q.website) return res.status(400).json({ error: 'Vul een bedrijfsnaam of website in.' });
+    try {
+      const outcome = await researchCompany(cfg, q);
+      const token = outcome.profile ? cacheResearch(uid(req), outcome) : null;
+      const dup = outcome.profile ? findDuplicate(uid(req), sanitizeCompany(outcome.profile.company)) : undefined;
+      res.json({ ...outcome, token, duplicate: dup ? { id: dup.id, bedrijfsnaam: dup.company.bedrijfsnaam } : null, sent: q });
+    } catch (e: any) {
+      if (e instanceof ClaudeNotConfigured) return res.status(409).json({ error: RESEARCH_NOT_CONFIGURED });
+      res.status(502).json({ error: `Opzoeken mislukt: ${e?.message ?? 'onbekende fout'}. Probeer het opnieuw of vul de gegevens handmatig in.` });
+    }
+  });
+
+  /** Zoekt informatie op voor een bestaande lead en vult alleen LEGE velden aan (niets van de gebruiker wordt overschreven). */
+  const researchExisting = async (ownerId: string, leadId: string, override?: { naam?: string; website?: string; land?: string }) => {
+    const l0 = store.get<Lead>('leads', ownerId, leadId);
+    if (!l0) return null;
+    const l = normalizeLead(l0);
+    const bezig: ResearchInfo = { status: 'bezig', at: now(), model: cfg.anthropicModel, zekerheid: '', bronnen: [], ontbrekend: [], kandidaten: [], toelichting: '', error: '' };
+    store.update<Lead>('leads', ownerId, leadId, { research: bezig });
+    try {
+      const outcome = await researchCompany(cfg, { naam: override?.naam || l.company.bedrijfsnaam, website: override?.website ?? l.company.website, land: override?.land ?? l.company.land, plaats: l.company.plaats });
+      const cur = store.get<Lead>('leads', ownerId, leadId);
+      if (!cur) return null;
+      const c = normalizeLead(cur);
+      const patch: Partial<Lead> = { research: outcome.info, updatedAt: now() };
+      if (outcome.profile) {
+        const company = { ...c.company }, crm = { ...c.crm }, herkomst = { ...c.herkomst };
+        let filled = 0;
+        for (const k of COMPANY_KEYS) {
+          const v = str(outcome.profile.company[k], 2000);
+          if (v && !company[k] && k !== 'bedrijfsnaam') { company[k] = v; herkomst['company.' + k] = 'openbaar'; filled++; }
+        }
+        if (outcome.profile.algemeenTelefoon && !crm.algemeenTelefoon) { crm.algemeenTelefoon = outcome.profile.algemeenTelefoon; herkomst['crm.algemeenTelefoon'] = 'openbaar'; }
+        if (outcome.profile.algemeenEmail && !crm.algemeenEmail) { crm.algemeenEmail = outcome.profile.algemeenEmail; herkomst['crm.algemeenEmail'] = 'openbaar'; }
+        Object.assign(patch, { company, crm, herkomst });
+        const findings = scanCompany(company);
+        patch.privacyFindings = findings;
+        if (c.assessmentStatus !== 'in_behandeling') {
+          patch.assessmentStatus = findings.length ? 'controle_nodig' : 'klaar_voor_beoordeling';
+          patch.assessmentStatusReason = findings.length ? 'Mogelijke persoonsgegevens in bedrijfsgegevens; eerst controleren.' : c.latestAssessmentId ? 'Gegevens aangevuld: opnieuw beoordelen mogelijk.' : '';
+        }
+        log(ownerId, leadId, 'onderzoek', `Openbare bedrijfsinformatie opgezocht (${filled} veld(en) aangevuld, ${outcome.info.bronnen.length} bron(nen)).`);
+      } else {
+        log(ownerId, leadId, 'onderzoek', outcome.info.status === 'meerdere' ? 'Meerdere bedrijven gevonden met deze naam: kies het juiste bedrijf.' : 'Onvoldoende openbare informatie gevonden.');
+      }
+      return store.update<Lead>('leads', ownerId, leadId, patch);
+    } catch (e: any) {
+      store.update<Lead>('leads', ownerId, leadId, { research: { ...bezig, status: 'mislukt', error: String(e?.message ?? 'onbekende fout').slice(0, 300) } });
+      log(ownerId, leadId, 'onderzoek', 'Opzoeken van bedrijfsinformatie mislukt.');
+      throw e;
+    }
+  };
+
+  api.post('/leads/:id/research', async (req, res) => {
+    if (!claudeConfigured(cfg)) return res.status(409).json({ error: RESEARCH_NOT_CONFIGURED });
+    const l = getLeadOr404(req, res); if (!l) return;
+    try {
+      const u = await researchExisting(uid(req), l.id, req.body?.kandidaat ? { naam: str(req.body.kandidaat.naam, 200), website: str(req.body.kandidaat.website, 200), land: str(req.body.kandidaat.land, 80) } : undefined);
+      res.json(u ? leadView(u) : null);
+    } catch (e: any) {
+      res.status(502).json({ error: `Opzoeken mislukt: ${e?.message ?? 'onbekende fout'}.` });
+    }
+  });
+
+  api.post('/research/bulk', (req, res) => {
+    if (!claudeConfigured(cfg)) return res.status(409).json({ error: RESEARCH_NOT_CONFIGURED });
+    const o = uid(req);
+    const ids: string[] = (Array.isArray(req.body?.leadIds) ? req.body.leadIds : []).map(String).slice(0, 100);
+    const todo = ids.filter((id) => { const l = store.get<Lead>('leads', o, id); return l && l.research?.status !== 'bezig'; });
+    for (const id of todo) store.update<Lead>('leads', o, id, { research: { status: 'bezig', at: now(), model: cfg.anthropicModel, zekerheid: '', bronnen: [], ontbrekend: [], kandidaten: [], toelichting: 'In de wachtrij…', error: '' } });
+    const queue = [...todo];
+    const worker = async () => { for (let id = queue.shift(); id; id = queue.shift()) { try { await researchExisting(o, id); } catch { /* status staat op mislukt */ } } };
+    void Promise.all([worker(), worker()]);
+    res.json({ queued: todo.length });
   });
 
   const getLeadOr404 = (req: Request, res: Response): Lead | null => {
     const l = store.get<Lead>('leads', uid(req), req.params.id);
     if (!l) { res.status(404).json({ error: 'Lead niet gevonden' }); return null; }
-    return l;
+    return normalizeLead(l);
   };
 
   api.get('/leads/:id', (req, res) => {
@@ -132,8 +272,12 @@ export function createApp(cfg: AppConfig, store: Store, opts: { catalog?: Catalo
     if (req.body?.company) {
       patch.company = sanitizeCompany(req.body.company, l.company);
       if (!patch.company.bedrijfsnaam) return res.status(400).json({ error: 'Bedrijfsnaam is verplicht.' });
-      const changed = COMPANY_KEYS.some((k) => patch.company![k] !== l.company[k]);
+      const changedKeys = COMPANY_KEYS.filter((k) => patch.company![k] !== l.company[k]);
+      const changed = changedKeys.length > 0;
+      if (changed && findDuplicate(l.ownerId, patch.company, l.id)) return res.status(409).json({ error: 'Er bestaat al een klantprofiel met deze naam en dit land, of met deze website.' });
       if (changed) {
+        patch.herkomst = { ...l.herkomst };
+        for (const k of changedKeys) { if (patch.company[k]) patch.herkomst['company.' + k] = 'handmatig'; else delete patch.herkomst['company.' + k]; }
         patch.privacyFindings = scanCompany(patch.company);
         patch.privacyConfirmedAt = null;
         if (l.assessmentStatus !== 'in_behandeling') {
@@ -143,7 +287,13 @@ export function createApp(cfg: AppConfig, store: Store, opts: { catalog?: Catalo
         log(l.ownerId, l.id, 'notitie', 'Bedrijfsgegevens bijgewerkt.');
       }
     }
-    if (req.body?.crm) patch.crm = sanitizeCrm(req.body.crm, l.crm);
+    if (req.body?.crm) {
+      patch.crm = sanitizeCrm(req.body.crm, l.crm);
+      const h = { ...(patch.herkomst ?? l.herkomst) };
+      const asExample = req.body?.crmHerkomst === 'voorbeeld';
+      for (const k of CRM_KEYS) if (patch.crm[k] !== l.crm[k]) { if (patch.crm[k]) h['crm.' + k] = asExample && k !== 'interneNotities' ? 'voorbeeld' : 'handmatig'; else delete h['crm.' + k]; }
+      patch.herkomst = h;
+    }
     if (req.body?.commercialStatus !== undefined) {
       if (!COMMERCIAL.includes(req.body.commercialStatus)) return res.status(400).json({ error: 'Onbekende status' });
       if (req.body.commercialStatus !== l.commercialStatus) {
@@ -173,7 +323,8 @@ export function createApp(cfg: AppConfig, store: Store, opts: { catalog?: Catalo
       purpose, payload: p.payload, findings: p.findings, redactions: p.redactions, allowed: p.allowed,
       context: purpose === 'gespreksvoorbereiding' ? assessmentContext(a?.result ?? null, a?.classification ?? null) : null,
       neverSent: ['Contactpersoon', 'Functie', 'E-mail', 'Telefoon', 'Interne notities', 'Contactmomenten', 'Vervolgacties'],
-      destination: purpose === 'leadbeoordeling' ? (cfg.assessmentMode === 'make' ? 'Make.com → Claude (Anthropic)' : 'Simulatie (niets verlaat de server)') : (cfg.preparationMode === 'claude' ? 'Claude (Anthropic)' : 'Simulatie (niets verlaat de server)'),
+      destination: purpose === 'leadbeoordeling' ? 'Make.com (oorspronkelijke leadbeoordelaar) → Claude (Anthropic)' : `Claude (Anthropic, model ${cfg.anthropicModel})`,
+      configured: purpose === 'leadbeoordeling' ? makeConfigured(cfg) : claudeConfigured(cfg),
     });
   });
 
@@ -210,7 +361,8 @@ export function createApp(cfg: AppConfig, store: Store, opts: { catalog?: Catalo
       if (r.status === 'fout') { skipped.push({ rowNumber: r.rowNumber, reden: r.errors.join(' ') }); continue; }
       if (r.status === 'dubbel' && !includeDuplicates) { skipped.push({ rowNumber: r.rowNumber, reden: `Dubbel met "${r.duplicateOf}".` }); continue; }
       const val = r.values as Record<string, string>;
-      const lead = createLead(o, sanitizeCompany(val), sanitizeCrm(val), { importBatchId: batch, externalId: str(val.externalId, 60) });
+      const company = sanitizeCompany(val), crm = sanitizeCrm(val);
+      const lead = createLead(o, company, crm, { importBatchId: batch, externalId: str(val.externalId, 60), herkomst: fillHerkomst(company, crm, 'import') });
       log(o, lead.id, 'import', 'Geïmporteerd uit bestand' + (r.warnings.length ? ` (${r.warnings.length} waarschuwing(en))` : '') + '.');
       created.push(lead.id);
     }
@@ -221,12 +373,14 @@ export function createApp(cfg: AppConfig, store: Store, opts: { catalog?: Catalo
   api.post('/assessments', async (req, res) => {
     const ids: string[] = Array.isArray(req.body?.leadIds) ? req.body.leadIds.map(String).slice(0, 200) : [];
     if (!ids.length) return res.status(400).json({ error: 'Selecteer minimaal één lead.' });
-    res.json(await assessments.start(uid(req), ids, req.body?.force === true));
+    try { res.json(await assessments.start(uid(req), ids, req.body?.force === true)); }
+    catch (e) { if (e instanceof MakeNotConfigured) return res.status(409).json({ error: e.message }); throw e; }
   });
   api.post('/assessments/retry-failed', async (req, res) => {
     const ids = store.list<Lead>('leads', uid(req), (l) => l.assessmentStatus === 'verwerking_mislukt').map((l) => l.id);
     if (!ids.length) return res.json({ requestId: null, queued: 0, skipped: [] });
-    res.json(await assessments.start(uid(req), ids, true));
+    try { res.json(await assessments.start(uid(req), ids, true)); }
+    catch (e) { if (e instanceof MakeNotConfigured) return res.status(409).json({ error: e.message }); throw e; }
   });
   api.post('/assessments/:id/review', (req, res) => {
     const o = uid(req);
@@ -252,21 +406,32 @@ export function createApp(cfg: AppConfig, store: Store, opts: { catalog?: Catalo
     const l = getLeadOr404(req, res); if (!l) return;
     const p = buildAiPayload('gespreksvoorbereiding', l.company, !!l.privacyConfirmedAt);
     if (!p.allowed) return res.status(409).json({ error: 'Mogelijke persoonsgegevens gevonden. Controleer eerst de gegevens die naar AI gaan.' });
+    if (!claudeConfigured(cfg)) return res.status(409).json({ error: PREP_NOT_CONFIGURED });
     const a = leadView(l).assessment;
     const ctx = assessmentContext(a?.result ?? null, a?.classification ?? null);
-    let raw: unknown;
+    let raw: unknown, model = cfg.anthropicModel;
     try {
-      raw = cfg.preparationMode === 'claude' ? await callClaude(cfg, buildPrepPrompt(p.payload, ctx, catalog)) : simulatePrep(p.payload, ctx);
+      ({ raw, model } = await generatePrep(cfg, buildPrepPrompt(p.payload, ctx, catalog)));
     } catch (e: any) {
+      if (e instanceof ClaudeNotConfigured) return res.status(409).json({ error: PREP_NOT_CONFIGURED });
       return res.status(502).json({ error: `Gespreksvoorbereiding mislukt: ${e?.message ?? 'onbekende fout'}. Probeer het opnieuw.` });
     }
     const content = checkPrep(raw, ctx, catalog);
-    const prep: Preparation = { id: newId(), ownerId: l.ownerId, leadId: l.id, mode: cfg.preparationMode, sentPayload: { ...p.payload, ...ctx }, content, editedContent: null, createdAt: now(), updatedAt: now() };
+    const prep: Preparation = { id: newId(), ownerId: l.ownerId, leadId: l.id, mode: 'claude', model, sentPayload: { ...p.payload, ...ctx }, content, editedContent: null, createdAt: now(), updatedAt: now() };
     store.insert('preparations', prep);
-    log(l.ownerId, l.id, 'voorbereiding', cfg.preparationMode === 'claude' ? 'Gespreksvoorbereiding gemaakt met Claude.' : 'Gespreksvoorbereiding gemaakt (simulatie, geen AI).');
+    log(l.ownerId, l.id, 'voorbereiding', `Gespreksvoorbereiding gemaakt met Claude (${model}).`);
     res.status(201).json(prep);
   });
+  const strList = (x: unknown, n: number, max = 500) => (Array.isArray(x) ? x : []).slice(0, n).map((s: unknown) => str(s, max)).filter(Boolean);
   const cleanPrep = (c: any): PrepContent => ({
+    samenvatting: str(c?.samenvatting, 2000),
+    waaromInteressant: str(c?.waaromInteressant, 2000),
+    analyseBeoordeling: str(c?.analyseBeoordeling, 2000),
+    klantbehoeften: strList(c?.klantbehoeften, 8),
+    productgroepen: strList(c?.productgroepen, 5),
+    kansen: strList(c?.kansen, 6),
+    verdiepend: strList(c?.verdiepend, 10),
+    vervolgstappen: strList(c?.vervolgstappen, 6),
     doel: str(c?.doel, 1000),
     openingsvragen: (Array.isArray(c?.openingsvragen) ? c.openingsvragen : []).slice(0, 6).map((q: any) => ({ vraag: str(q?.vraag, 500), waarom: str(q?.waarom, 500) })),
     navragen: (Array.isArray(c?.navragen) ? c.navragen : []).slice(0, 10).map((s: unknown) => str(s, 500)),
@@ -335,8 +500,13 @@ export function createApp(cfg: AppConfig, store: Store, opts: { catalog?: Catalo
     const reviewed = store.list<Assessment>('assessments', o, (a) => !!a.review && !!a.result);
     const agree = reviewed.filter((a) => a.review!.decision === 'goedgekeurd' || (a.review!.decision === 'aangepast' && a.review!.finalLabel === a.result!.label)).length;
     const names = new Map(leads.map((l) => [l.id, l.company.bedrijfsnaam]));
+    const assessed = leads.filter((l) => l.assessment?.result);
     res.json({
       totaal: leads.length,
+      beoordeeld: assessed.length,
+      onbeoordeeld: leads.length - assessed.length,
+      interessantst: assessed.filter((l) => l.finalLabel === 'WARM' || l.finalLabel === 'TWIJFEL')
+        .sort((a, b) => (a.finalLabel === b.finalLabel ? 0 : a.finalLabel === 'WARM' ? -1 : 1) || b.assessment!.result!.score - a.assessment!.result!.score).slice(0, 5),
       warm: leads.filter((l) => l.finalLabel === 'WARM').length,
       twijfel: leads.filter((l) => l.finalLabel === 'TWIJFEL').length,
       koud: leads.filter((l) => l.finalLabel === 'KOUD').length,
@@ -376,56 +546,7 @@ export function createApp(cfg: AppConfig, store: Store, opts: { catalog?: Catalo
     res.json({ ok: true });
   });
 
-  // ---------- demo ----------
-  api.post('/demo/load', (req, res) => {
-    if (!cfg.demoMode) return res.status(404).json({ error: 'Demonstratiemodus staat uit.' });
-    const o = uid(req);
-    deleteLeads(o, store.list<Lead>('leads', o, (l) => l.isDemo).map((l) => l.id));
-    const created: Record<string, Lead> = {};
-    for (const d of DEMO_LEADS) {
-      const crm: CrmFields = { contactpersoon: d.contactpersoon ?? '', functie: d.functie ?? '', email: d.email ?? '', telefoon: d.telefoon ?? '', interneNotities: d.notities ?? '' };
-      if (d.externalId === 'D-01') Object.assign(crm, { contactpersoon: 'J. Voorbeeld (fictief)', email: 'inkoop@noordkade-foodservice.example', telefoon: '+31 20 000 0000', interneNotities: 'Fictieve CRM-notitie: gaat nooit naar AI.' });
-      const l = createLead(o, sanitizeCompany(d), crm, { isDemo: true, externalId: d.externalId });
-      log(o, l.id, 'import', `Demodata geladen${d.scenario ? ' – scenario: ' + d.scenario : ''}.`);
-      created[d.externalId] = l;
-    }
-    res.json({ created: Object.keys(created).length });
-  });
-  api.post('/demo/prepare-scenarios', async (req, res) => {
-    // Vult de demo aan met beoordelingen (simulatie), een menselijke correctie, een gespreksvoorbereiding en vervolgacties.
-    if (!cfg.demoMode) return res.status(404).json({ error: 'Demonstratiemodus staat uit.' });
-    const o = uid(req);
-    const demo = store.list<Lead>('leads', o, (l) => l.isDemo);
-    const byExt = new Map(demo.map((l) => [l.externalId, l]));
-    const skipFor = new Set(['D-05', 'D-17', 'D-22']);
-    const ids = demo.filter((l) => !skipFor.has(l.externalId)).map((l) => l.id);
-    if (cfg.assessmentMode !== 'simulatie') return res.status(409).json({ error: 'Demo-scenario\'s zijn alleen beschikbaar in simulatiemodus (geen echte AI-kosten).' });
-    const r = await assessments.start(o, ids);
-    await new Promise((ok) => setTimeout(ok, cfg.simulationDelayMs + 50));
-    const corr = byExt.get('D-19');
-    const ca = corr?.latestAssessmentId ? store.get<Assessment>('assessments', o, corr.latestAssessmentId) : undefined;
-    if (ca?.result) {
-      const finalLabel: AiLabel = ca.result.label === 'WARM' ? 'TWIJFEL' : 'WARM';
-      store.update<Assessment>('assessments', o, ca.id, { review: { decision: 'aangepast', finalLabel, reason: 'Demo: accountmanager kent de markt en schat de kans anders in.', reviewedAt: now(), reviewedBy: req.user!.name } });
-      log(o, corr!.id, 'controle', `Menselijke controle (demo): aangepast naar ${finalLabel}. AI-uitkomst was ${ca.result.label}.`);
-    }
-    const prepLead = byExt.get('D-21');
-    if (prepLead) {
-      const p = buildAiPayload('gespreksvoorbereiding', prepLead.company, false);
-      const a = leadView(store.get<Lead>('leads', o, prepLead.id)!).assessment;
-      const ctx = assessmentContext(a?.result ?? null, a?.classification ?? null);
-      store.insert<Preparation>('preparations', { id: newId(), ownerId: o, leadId: prepLead.id, mode: 'simulatie', sentPayload: { ...p.payload, ...ctx }, content: checkPrep(simulatePrep(p.payload, ctx), ctx, catalog), editedContent: null, createdAt: now(), updatedAt: now() });
-      store.update<Lead>('leads', o, prepLead.id, { commercialStatus: 'gesprek_gepland' });
-      log(o, prepLead.id, 'voorbereiding', 'Gespreksvoorbereiding gemaakt (simulatie, demo).');
-    }
-    const today = new Date();
-    const iso = (d: number) => new Date(today.getTime() + d * 86400000).toISOString().slice(0, 10);
-    const fuFor = (ext: string, title: string, d: number) => { const l = byExt.get(ext); if (l) store.insert<FollowUp>('followUps', { id: newId(), ownerId: o, leadId: l.id, title, dueDate: iso(d), done: false, doneAt: null, createdAt: now() }); };
-    fuFor('D-01', 'Kennismakingsgesprek inplannen', 0);
-    fuFor('D-21', 'Gesprek voeren met voorbereiding', 2);
-    fuFor('D-06', 'Omvang navragen via website', 5);
-    res.json({ ...r, scenarios: true });
-  });
+  // ---------- opruimen van oude fictieve demogegevens uit eerdere versies ----------
   api.delete('/demo', (req, res) => {
     const o = uid(req);
     res.json({ deleted: deleteLeads(o, store.list<Lead>('leads', o, (l) => l.isDemo).map((l) => l.id)) });

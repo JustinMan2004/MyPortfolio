@@ -19,3 +19,27 @@ Alle werkzaamheden hieronder zijn op **16-12-2026** uitgevoerd door de AI-assist
 - Welke keuzes heb ik zelf gemaakt of goedgekeurd?
 - Wat heb ik zelf gecontroleerd en hoe?
 - Wat heb ik geleerd? (eigen reflectie, niet door AI geschreven)
+
+
+## Correctie: echte AI in plaats van simulatie (sprint 7)
+- **Aanleiding.** De opdrachtgever (de student) gaf de correctie "geen simulatie". Er is geen contact met Jan Zandbergen; de app moet zelfstandig werken met echte bedrijven, echte AI en het echte scoringsmodel.
+- **Analyse.** Het Make-scenario is read-only uitgelezen: Claude-prompt (module 3) en rekenregels (modules 7–11). De regels in `shared/scoring.ts` bleken 1-op-1 gelijk. Documentatie: `oorspronkelijk-scoringsmodel.md`.
+- **Verwijderd uit de app:**
+  - simulatie van de classificatie (verplaatst naar `tests/fakeMakeClassifier.ts`, alleen voor tests);
+  - de gesimuleerde voorbereiding;
+  - demodata laden;
+  - de modi `ASSESSMENT_MODE`, `PREPARATION_MODE` en `DEMO_MODE`.
+- **Toegevoegd:**
+  - officiële Anthropic SDK;
+  - opzoeken van openbare bedrijfsinformatie (Claude met web search/fetch), met kandidaatkeuze, bronnen en privacyfilter;
+  - uitgebreid klantprofiel (plaats, adres, omschrijving, assortiment, verkoopkanalen, algemene contactgegevens, interne herkomst per veld);
+  - één profiel per bedrijf;
+  - zes tabbladen per klantprofiel en de tabel "Opbouw van de leadscore";
+  - vergelijking Make ↔ app, ook per deelscore;
+  - uitgebreide gespreksvoorbereiding;
+  - bulk opzoeken met voortgang;
+  - automatisch aangemaakte lokale versleutelingssleutel;
+  - nagebootste Make- en Claude-servers voor de tests.
+- **Gevonden.** De landregel kent alleen Nederlandse landnamen. Daarom vraagt het opzoeken om Nederlandse landnamen, en wordt een leeg land in de Make-kopie weer leeg gemaakt (doc 04, stap 5).
+- **Tests.** 73/73 Vitest geslaagd. Rooktest 18/18 (ronde A zonder koppelingen, ronde B nagebootst). Typecontrole en build geslaagd.
+- **Niet uitgevoerd.** Een echte Make-run en echte Claude-aanroepen (wachten op de Make-kopie, sleutels in `.env` en akkoord over de kosten).

@@ -144,3 +144,51 @@ export function normalizeClassification(raw: unknown): Classification {
     zekerheid: s('zekerheid'), ontbrekende_informatie: s('ontbrekende_informatie'),
   };
 }
+
+/** Eén regel in "Opbouw van de leadscore" (alleen weergave; de rekenregels staan hierboven in applyRules). */
+export interface ScoreRow {
+  criterium: string;
+  classificatie: string;
+  rekenregel: string;
+  punten: number | null;
+  max: number;
+  onderbouwing: string;
+}
+
+export const MAX_SCORE = 100;
+
+/** Rekenregels in gewone taal, 1-op-1 met applyRules en het Make-scenario (modules 8–11). */
+export const REKENREGELS = {
+  sectorfit: 'groothandel, vleeshandel, horeca_keten, horeca_los = 25; retail_keten, retail_los, voedingsindustrie = 15; nonfood_klein_voedingsschap = 5; nonfood = 0; onbekend = onbekend (kernveld ontbreekt)',
+  typeAfnemer: 'groothandel = 20; vleeshandel, horeca_keten = 15; retail_keten, voedingsindustrie = 10; horeca_los, retail_los = 5; nonfood(_klein_voedingsschap) = 0; onbekend = onbekend (kernveld ontbreekt)',
+  schaal: 'hoogste van: locaties ≥20 = 20, ≥5 = 14, ≥2 = 8, ≥1 = 3 en klanten >1000 = 20, ≥200 = 14, ≥50 = 8, ≥1 = 3; beide onbekend = onbekend (kernveld ontbreekt)',
+  assortiment: 'vlees/kip/diepvries genoemd = 15; anders: vleeshandel = 15; groothandel, retail, voedingsindustrie = 10; horeca = 6; nonfood = 0; onbekend = onbekend',
+  land: 'EU-land = 10; Europees land buiten de EU = 5; ander land = 2; leeg = onbekend',
+  inkoop: 'concrete inkoopaanwijzing = 10; anders groothandel, vleeshandel, horeca_keten, retail_keten = 5; overig = 0',
+};
+
+export const LABELREGELS = [
+  'Knock-out (Claude: knock_out = ja, of bedrijfstype nonfood / nonfood_klein_voedingsschap): score 0, label KOUD, status OK.',
+  'Som ≥ 75: WARM, behalve als een kernveld (sectorfit, type afnemer, schaal) onbekend is of de schaal 3 punten is: dan TWIJFEL.',
+  'Som 50–74: TWIJFEL.',
+  'Som < 50: KOUD.',
+  'Status: AANVULLEN als een kernveld onbekend is; CONTROLEREN als de AI-classificatie onvolledig of onleesbaar is; anders OK.',
+];
+
+export function landCategorie(land: string): string {
+  const p = landPunten(land);
+  return p === 10 ? 'EU-land' : p === 5 ? 'Europees land buiten de EU' : p === 2 ? 'land buiten Europa (of niet herkend)' : 'onbekend';
+}
+
+export function scoreBreakdown(cl: Classification | null, land: string, r: RuleResult): ScoreRow[] {
+  const bt = cl?.bedrijfstype || 'onbekend';
+  const s = r.subscores;
+  return [
+    { criterium: 'Sectorfit', classificatie: `bedrijfstype: ${bt}`, rekenregel: REKENREGELS.sectorfit, punten: s.sectorfit, max: 25, onderbouwing: cl?.onderbouwing || '' },
+    { criterium: 'Type afnemer', classificatie: `bedrijfstype: ${bt}`, rekenregel: REKENREGELS.typeAfnemer, punten: s.typeAfnemer, max: 20, onderbouwing: '' },
+    { criterium: 'Schaal', classificatie: `locaties: ${cl?.aantal_locaties ?? 'Onbekend'}; klanten: ${cl?.aantal_klanten ?? 'Onbekend'}`, rekenregel: REKENREGELS.schaal, punten: s.schaal, max: 20, onderbouwing: '' },
+    { criterium: 'Assortiment', classificatie: `vlees/kip genoemd: ${cl?.vlees_of_kip_genoemd ?? 'Onbekend'}`, rekenregel: REKENREGELS.assortiment, punten: s.assortiment, max: 15, onderbouwing: '' },
+    { criterium: 'Land', classificatie: `${land || 'Onbekend'} (${landCategorie(land)})`, rekenregel: REKENREGELS.land, punten: s.land, max: 10, onderbouwing: '' },
+    { criterium: 'Inkoopaanwijzing', classificatie: `inkoopaanwijzing: ${cl?.inkoopaanwijzing ?? 'Onbekend'}`, rekenregel: REKENREGELS.inkoop, punten: s.inkoop, max: 10, onderbouwing: cl?.inkoopaanwijzing_tekst || '' },
+  ];
+}

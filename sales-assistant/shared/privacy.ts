@@ -16,8 +16,8 @@ export const ALLOWLIST: Record<AiPurpose, { field: keyof CompanyFields; key: str
     { field: 'typeKlant', key: 'type_klant', max: 200 },
     { field: 'omvang', key: 'omvang', max: 500 },
     { field: 'website', key: 'website', max: 200 },
-    { field: 'opmerking', key: 'opmerking', max: 1500 },
-    { field: 'bron', key: 'bron', max: 300 },
+    { field: 'opmerking', key: 'opmerking', max: 2500 },
+    { field: 'bron', key: 'bron', max: 600 },
   ],
   gespreksvoorbereiding: [
     { field: 'bedrijfsnaam', key: 'bedrijfsnaam', max: 200 },
@@ -27,11 +27,28 @@ export const ALLOWLIST: Record<AiPurpose, { field: keyof CompanyFields; key: str
     { field: 'omvang', key: 'omvang', max: 500 },
     { field: 'website', key: 'website', max: 200 },
     { field: 'opmerking', key: 'opmerking', max: 1500 },
+    { field: 'omschrijving', key: 'bedrijfsomschrijving', max: 1500 },
+    { field: 'assortiment', key: 'productassortiment', max: 1000 },
+    { field: 'verkoopkanalen', key: 'verkoopkanalen', max: 500 },
   ],
 };
 
+/**
+ * Het oorspronkelijke Make-scenario kent alleen de velden id, bedrijfsnaam, branche, land, type klant,
+ * omvang, website, opmerking en bron. De extra profielvelden gaan daarom (gelabeld) mee in "opmerking",
+ * zodat de prompt en rekenregels van de leadbeoordelaar ongewijzigd blijven.
+ */
+export const MERGED_INTO_OPMERKING: { field: keyof CompanyFields; label: string }[] = [
+  { field: 'omschrijving', label: 'Bedrijfsomschrijving' },
+  { field: 'assortiment', label: 'Productassortiment' },
+  { field: 'verkoopkanalen', label: 'Verkoopkanalen' },
+];
+
+/** Velden die nooit naar AI gaan, ook al staan ze in het klantprofiel. */
+export const PROFILE_NOT_TO_AI = ['plaats', 'adres', 'algemeenTelefoon', 'algemeenEmail'];
+
 /** Velden die nooit naar AI gaan (ter documentatie en voor tests). */
-export const NEVER_TO_AI = ['contactpersoon', 'functie', 'email', 'telefoon', 'interneNotities', 'notities', 'contactmomenten', 'vervolgacties'];
+export const NEVER_TO_AI = ['contactpersoon', 'functie', 'email', 'telefoon', 'interneNotities', 'notities', 'contactmomenten', 'vervolgacties', 'algemeenTelefoon', 'algemeenEmail', 'adres', 'plaats'];
 
 const PATTERNS: { type: PrivacyFinding['type']; re: RegExp }[] = [
   { type: 'e-mailadres', re: /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi },
@@ -83,8 +100,18 @@ export function redactText(text: string): { text: string; count: number } {
   return { text: t, count };
 }
 
+/** Waarde van een veld zoals die naar AI zou gaan (voor leadbeoordeling: opmerking incl. profielvelden). */
+function sourceText(purpose: AiPurpose, c: CompanyFields, field: keyof CompanyFields): string {
+  const raw = String(c[field] ?? '').trim();
+  if (purpose !== 'leadbeoordeling' || field !== 'opmerking') return raw;
+  const parts = [raw, ...MERGED_INTO_OPMERKING.map(({ field: f, label }) => (String(c[f] ?? '').trim() ? `${label}: ${String(c[f]).trim()}` : ''))];
+  return parts.filter(Boolean).join(' | ');
+}
+
 export function scanCompany(c: CompanyFields, purpose: AiPurpose = 'leadbeoordeling'): PrivacyFinding[] {
-  return ALLOWLIST[purpose].flatMap(({ field }) => scanText(c[field] ?? '', field));
+  const fields = new Set<keyof CompanyFields>([...ALLOWLIST.leadbeoordeling, ...ALLOWLIST.gespreksvoorbereiding].map((a) => a.field));
+  if (purpose) for (const m of MERGED_INTO_OPMERKING) fields.add(m.field);
+  return [...fields].flatMap((field) => scanText(String(c[field] ?? ''), field));
 }
 
 export interface AiPayloadResult {
@@ -104,7 +131,7 @@ export function buildAiPayload(purpose: AiPurpose, company: CompanyFields, confi
   const findings: PrivacyFinding[] = [];
   let redactions = 0;
   for (const { field, key, max } of ALLOWLIST[purpose]) {
-    const raw = String(company[field] ?? '').trim();
+    const raw = sourceText(purpose, company, field);
     findings.push(...scanText(raw, field));
     const r = redactText(raw);
     redactions += r.count;
@@ -126,5 +153,12 @@ export function assessmentContext(result: RuleResult | null, cl: Classification 
     ontbrekende_informatie: redactText(cl?.ontbrekende_informatie ?? '').text,
     aanbeveling: result.aanbeveling,
     bedrijfstype: cl?.bedrijfstype ?? 'onbekend',
+    aantal_locaties: String(cl?.aantal_locaties ?? 'Onbekend'),
+    aantal_klanten: String(cl?.aantal_klanten ?? 'Onbekend'),
+    vlees_of_kip_genoemd: cl?.vlees_of_kip_genoemd ?? 'Onbekend',
+    inkoopaanwijzing: cl?.inkoopaanwijzing ?? 'Onbekend',
+    inkoopaanwijzing_tekst: redactText(cl?.inkoopaanwijzing_tekst ?? '').text,
+    zekerheid: cl?.zekerheid ?? '',
+    deelscores: Object.entries(result.subscores).map(([k, v]) => `${k}=${v === null ? 'onbekend' : v}`).join(', '),
   };
 }

@@ -1,84 +1,97 @@
 {
-  "datum": "2026-12-16T14:18:12.256Z",
+  "datum": "2026-12-16T17:17:40.079Z",
+  "toelichting": "Ronde A zonder koppelingen; ronde B met nagebootste koppelingen (alleen lokaal, uitkomsten niet echt).",
   "results": [
     {
-      "stap": "Lege toestand dashboard zichtbaar (bij nieuwe gebruiker)",
+      "ronde": "A",
+      "stap": "Leeg dashboard zonder vooraf ingevulde bedrijven",
       "ok": true
     },
     {
-      "stap": "Demobanner zichtbaar",
+      "ronde": "A",
+      "stap": "Praktijkcase-melding zichtbaar",
       "ok": true
     },
     {
-      "stap": "Dashboard toont 22 leads",
+      "ronde": "A",
+      "stap": "Status Make/Claude: niet ingesteld",
+      "ok": true
+    },
+    {
+      "ronde": "A",
+      "stap": "Geen knop om demodata te laden",
+      "ok": true
+    },
+    {
+      "ronde": "A",
+      "stap": "Opzoeken niet aangeboden zonder Claude-koppeling",
+      "ok": true
+    },
+    {
+      "ronde": "A",
+      "stap": "Klantprofiel met zes tabbladen",
+      "ok": true
+    },
+    {
+      "ronde": "A",
+      "stap": "Kop toont \"Beoordeling nog niet uitgevoerd\"",
+      "ok": true
+    },
+    {
+      "ronde": "A",
+      "stap": "Verzenddialoog: niet gekoppeld, versturen niet mogelijk",
+      "ok": true
+    },
+    {
+      "ronde": "A",
+      "stap": "Tab Leadbeoordeling: geen score, wel melding",
+      "ok": true
+    },
+    {
+      "ronde": "A",
+      "stap": "Leadtabel heeft de gevraagde kolommen",
       "ok": true,
-      "info": "22"
+      "info": " | Naam | Land | Branche | Score | Classificatie | Contact | Commerciële status | Volgende actie | Acties"
     },
     {
-      "stap": "Leadoverzicht toont alle leads",
+      "ronde": "B",
+      "stap": "Meerdere kandidaten: gebruiker moet kiezen",
+      "ok": true
+    },
+    {
+      "ronde": "B",
+      "stap": "Opgezochte e-mail van persoon niet overgenomen",
+      "ok": true
+    },
+    {
+      "ronde": "B",
+      "stap": "Opbouw van de leadscore: 6 criteria",
       "ok": true,
-      "info": "22"
+      "info": "6"
     },
     {
-      "stap": "Zoeken filtert",
+      "ronde": "B",
+      "stap": "Totaal en label zichtbaar",
       "ok": true
     },
     {
-      "stap": "Filter op label WARM werkt",
-      "ok": true,
-      "info": "8"
-    },
-    {
-      "stap": "Transparantievenster: persoonsgegevens gemarkeerd en niet zichtbaar in te versturen tekst",
+      "ronde": "B",
+      "stap": "Controle Make = app zichtbaar",
       "ok": true
     },
     {
-      "stap": "Detail: vijf soorten informatie zichtbaar",
+      "ronde": "B",
+      "stap": "Gespreksvoorbereiding in 2 klikken vanuit het leadoverzicht",
       "ok": true
     },
     {
-      "stap": "Detail: simulatie zichtbaar gemarkeerd",
+      "ronde": "B",
+      "stap": "Alleen echte JZ-productgroepen (Fietsen gefilterd)",
       "ok": true
     },
     {
-      "stap": "Menselijke correctie vastgelegd, AI-uitkomst apart bewaard",
-      "ok": true
-    },
-    {
-      "stap": "Gespreksvoorbereiding in 2 klikken vanuit leadoverzicht",
-      "ok": true
-    },
-    {
-      "stap": "Voorbereiding bewerken en opslaan",
-      "ok": true
-    },
-    {
-      "stap": "Import: dubbelen en fouten herkend",
-      "ok": true
-    },
-    {
-      "stap": "Import: niets importeerbaar als alle regels al bestaan (knop uitgeschakeld, geen dubbelen zonder keuze)",
-      "ok": true
-    },
-    {
-      "stap": "Import Excel (.xlsx) wordt gelezen en kolommen automatisch gekoppeld",
-      "ok": true,
-      "info": "24 regels gevonden"
-    },
-    {
-      "stap": "Privacylead: CRM leeg, verstuurde opmerking zonder telefoonnummer",
-      "ok": true
-    },
-    {
-      "stap": "Mobiele weergave laadt",
-      "ok": true
-    },
-    {
-      "stap": "Toetsenbord: eerste Tab geeft \"Naar de inhoud\"",
-      "ok": true
-    },
-    {
-      "stap": "Geen fouten in de browserconsole (behalve verwachte 401 vóór inloggen)",
+      "ronde": "B",
+      "stap": "Geen fouten in de browserconsole",
       "ok": true,
       "info": ""
     }

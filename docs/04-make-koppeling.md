@@ -1,44 +1,172 @@
-# 04 – Make.com-koppeling: handleiding
+# 04 – Make.com-koppeling: stap voor stap
 
-> Deze handleiding bevat **geen** geheime waarden. Vul sleutels alleen in het `.env`-bestand op de server in, nooit in de chat, in documenten of in git.
+> **Geen geheime waarden.** Deze handleiding bevat er geen. Sleutels zet je alleen in het bestand `sales-assistant/.env` op je eigen computer of server. Nooit in de chat, in documenten of in git.
+>
+> **Het bestaande scenario blijft ongewijzigd.** Je maakt een **kopie** (clone). "Leadbeoordelaar Jan Zandbergen v2 (sprint 6)" blijft als referentie bestaan.
+>
+> **Volledig model.** Zie `oorspronkelijk-scoringsmodel.md`.
 
-## Hoe het werkt (in gewone taal)
-1. In de app selecteer je leads en klik je **Laten beoordelen**. Je ziet eerst precies welke gegevens worden verstuurd.
-2. De **server** van de app (niet je browser) stuurt de gefilterde bedrijfsgegevens naar een webhook in Make.
-3. Make laat Claude elke lead **classificeren**, met dezelfde prompt als in sprint 6.
-4. Make stuurt de classificatie terug. De app rekent de score uit met de **vaste regels**.
-5. In de app staat daarna per lead: Beoordeeld, Controle nodig of Verwerking mislukt.
+## Hoe het straks werkt
 
-Zolang dit niet is ingesteld, draait de app in **simulatiemodus**. Je ziet dan overal het label "Simulatie", en er gaat niets naar Make of Claude.
+1. In de app voeg je een bedrijf toe en klik je **Laten beoordelen**. Je ziet eerst welke gegevens worden verstuurd.
+2. De **server** van de app stuurt per lead één verzoek naar een **webhook** in de Make-kopie.
+3. In Make doet de **oorspronkelijke Claude-module** de classificatie, met dezelfde prompt en hetzelfde model.
+4. Daarna rekenen de **oorspronkelijke rekenmodules (7–11)** de score, het label en de status uit.
+5. Make stuurt de classificatie én zijn uitkomst direct terug (**Webhook response**).
+6. De app rekent dezelfde regels na. Zijn de uitkomsten gelijk, dan krijgt de lead *Beoordeeld* en zie je de opbouw van de score. Zijn ze verschillend, dan krijgt de lead *Controle nodig*.
 
-## Huidige situatie
-Het bestaande scenario "Leadbeoordelaar Jan Zandbergen v2 (sprint 6)" leest leads uit Google Sheets en schrijft het resultaat terug naar de sheet. Het heeft geen webhook. **Het bestaande scenario is niet gewijzigd.** Maak dus een **kopie**, zodat de sprint-6-versie als referentie blijft bestaan.
+**Zolang de koppeling niet is ingesteld:**
+- de app toont **"Beoordeling nog niet uitgevoerd"**;
+- er verschijnt nooit een geschatte of willekeurige score.
 
-## Stappen (door Justin uit te voeren)
-1. **Kopie maken** van het scenario in Make (Scenario → … → Clone). Noem de kopie bijvoorbeeld "Leadbeoordelaar v3 webhook (sprint 7)".
-2. **Start vervangen**: verwijder de modules "Oude AI-resultaten wissen" en "Leads ophalen". Voeg als eerste module **Webhooks → Custom webhook** toe.
-   - Voeg een **API key** toe aan de webhook (Make: *Add API key* bij de webhook), of controleer in een filter dat de header `x-make-apikey` gelijk is aan het afgesproken geheim. Dit geheim zet je op de server als `MAKE_WEBHOOK_SECRET`.
-3. **Iterator** op `leads[]`. Elke lead bevat: `id`, `bedrijfsnaam`, `branche`, `land`, `type_klant`, `omvang`, `website`, `opmerking`, `bron`.
-4. **Claude-module** ongewijzigd laten, maar de velden in de prompt koppelen aan de iterator in plaats van aan de sheetkolommen (A–I).
-5. **Parse JSON** laten staan (inclusief de bestaande foutroutes).
-6. **Resultaat teruggeven**, op een van twee manieren:
-   - **A. Direct** (eenvoudigst, bij weinig leads): een **Array aggregator** en daarna **Webhooks → Webhook response** met status 200 en de body:
-     ```json
-     { "results": [ { "id": "<id uit de iterator>", "classification": { ...de JSON van Claude... } } ] }
-     ```
-   - **B. Via callback** (bij veel leads, langer dan 30 seconden): de webhook-response direct "Accepted" laten geven en na verwerking een **HTTP → Make a request** doen:
-     - URL: de `callbackUrl` uit het verzoek (`<PUBLIC_BASE_URL>/api/integrations/make/callback`)
-     - Methode POST, header `x-callback-secret` met het geheim uit `MAKE_CALLBACK_SECRET`
-     - Body: `{ "requestId": "<requestId uit het verzoek>", "results": [ ... zoals hierboven ... ] }`
-7. **Bij een fout** per lead: `{ "id": "...", "error": "korte omschrijving" }`. De lead krijgt dan *Verwerking mislukt* en kan met **Mislukte opnieuw** apart worden herhaald.
-8. **Optioneel ter controle**: laat de rekenmodules (7–11) staan en stuur hun uitkomst mee als `"make_result": { "score": 85, "label": "WARM", "status": "OK" }`. De app vergelijkt die met haar eigen berekening en meldt elk verschil.
-9. Zet in `.env` op de server: `ASSESSMENT_MODE=make`, `MAKE_WEBHOOK_URL` (https), `MAKE_WEBHOOK_SECRET`, `MAKE_CALLBACK_SECRET` en `PUBLIC_BASE_URL`. Herstart de app.
-10. **Eerste test**: gebruik één fictieve lead uit `/demo/voorbeeldleads.csv`. Controleer in de geschiedenis van het Make-scenario dat **geen** contactpersoon, e-mail, telefoon of notitie binnenkomt.
+## Wat de app naar Make stuurt (één lead per verzoek)
+
+```json
+{
+  "requestId": "…",
+  "rulesVersion": "S6-v2",
+  "lead": {
+    "id": "opaque-referentie",
+    "bedrijfsnaam": "…", "branche": "…", "land": "…", "type_klant": "…",
+    "omvang": "…", "website": "…", "opmerking": "…", "bron": "…"
+  },
+  "leads": [ { "...": "dezelfde lead nogmaals, voor compatibiliteit" } ]
+}
+```
+
+**Header.** Het verzoek bevat de header `x-make-apikey`, met het geheim uit `MAKE_WEBHOOK_SECRET`.
+
+**Lege velden** worden `"Onbekend"`.
+
+**Nooit meegestuurd:** contactpersoon, e-mail, telefoon, notities, adres en plaats.
+
+**Het veld `opmerking`** bevat ook de bedrijfsomschrijving, het assortiment en de verkoopkanalen, elk met een label ervoor. Zo hoeft de prompt niet te veranderen.
+
+## Stappen in Make (door jou uit te voeren, of door mij na jouw toestemming)
+
+### Stap 1 – Kopie maken
+1. Open in Make het scenario **Leadbeoordelaar Jan Zandbergen v2 (sprint 6)**.
+2. Klik rechtsboven op **⋯** en dan op **Clone**.
+3. Noem de kopie **"Leadbeoordelaar v3 webhook (sprint 7)"**.
+4. Open daarna **alleen de kopie**.
+
+### Stap 2 – Webhook als start
+1. Verwijder in de kopie de startmodules die de sheet lezen en leegmaken ("Leads ophalen" en "Oude AI-resultaten wissen").
+2. Klik op het lege startpunt en kies **Webhooks → Custom webhook**.
+3. Klik **Add**, geef de webhook de naam `jz-sales-assistant`, en klik **Show advanced settings** → **API Key authentication** → **Add**. Kies zelf een lange willekeurige tekst als sleutel. Dit is het geheim dat straks in `.env` komt.
+4. Bij **Data structure** laat je Make de structuur bepalen: klik **Redetermine data structure**. Doe daarna stap 7 van dit document ("Eerste test") één keer, zodat Make een voorbeeld ontvangt.
+5. Kopieer het **webhookadres**: dat begint met `https://hook.eu2.make.com/…`. Dit adres gaat in `.env` als `MAKE_WEBHOOK_URL`.
+
+### Stap 3 – Claude-module (module 3) koppelen aan de webhook
+1. Open de Claude-module. **Laat het model, de max tokens en de hele prompttekst zoals ze zijn.**
+2. Vervang alleen onderaan, in het blok `LEAD`, de sheetvelden `{{1.0}}` … `{{1.8}}` door de webhookvelden:
+
+| In de prompt | Oud (sheet) | Nieuw (webhook) |
+|---|---|---|
+| id | `1.0` | `lead.id` |
+| bedrijfsnaam | `1.1` | `lead.bedrijfsnaam` |
+| branche | `1.2` | `lead.branche` |
+| land | `1.3` | `lead.land` |
+| type klant | `1.4` | `lead.type_klant` |
+| omvang | `1.5` | `lead.omvang` |
+| website | `1.6` | `lead.website` |
+| opmerking | `1.7` | `lead.opmerking` |
+| bron | `1.8` | `lead.bron` |
+
+### Stap 4 – Parse JSON en foutroute
+- Laat **Parse JSON** (module 4) en de bestaande foutroutes staan.
+
+### Stap 5 – Rekenmodules 7–11
+- Laat **alle formules** in de modules 7, 8, 9, 10 en 11 ongewijzigd.
+- Pas in **module 7** alleen de variabele `land` aan. Die verwees naar de sheet (`1.3`) en wordt:
+
+```
+{{lower(trim(replace(1.lead.land; "Onbekend"; emptystring)))}}
+```
+
+Waarom: de app stuurt een leeg land als "Onbekend". In sprint 6 was een leeg land leeg, en dat gaf −1 (onbekend). Zonder deze aanpassing zou "onbekend" 2 punten krijgen.
+
+### Stap 6 – Antwoord teruggeven in plaats van de sheet
+1. Verwijder of ontkoppel de module die naar **Resultaten_S6** schrijft (module 5). Doe dit alleen in de kopie.
+2. Voeg aan het eind toe: **Webhooks → Webhook response**.
+   - **Status:** `200`.
+   - **Custom headers:** `Content-Type` = `application/json`.
+   - **Body:** vul in en koppel de velden zoals hieronder.
+
+```json
+{
+  "id": "{{1.lead.id}}",
+  "classification": {{3.textResponse}},
+  "make_result": {
+    "score": {{11.score}},
+    "label": "{{11.label}}",
+    "status": "{{11.status}}",
+    "subscores": {
+      "sectorfit": {{8.pS}},
+      "typeAfnemer": {{8.pT}},
+      "schaal": {{9.pSc}},
+      "assortiment": {{8.pA}},
+      "land": {{8.pL}},
+      "inkoop": {{8.pI}}
+    }
+  }
+}
+```
+
+**Toelichting bij de body:**
+- `classification` mag de ruwe tekst van Claude zijn, of het geparste object. Kies in de mapper het **antwoordveld van de Claude-module**; de exacte naam van dat veld kan afwijken. Gebruik je het ruwe antwoord, zet het dan tussen aanhalingstekens als tekst. De app kan beide lezen.
+- Een **negatieve deelscore** betekent onbekend. De app begrijpt −1, `"Onbekend"` en `null`.
+
+3. **Foutroute.** Geef bij een fout in Claude of Parse JSON ook een **Webhook response**, met status `200` en deze body:
+   ```json
+   { "id": "{{1.lead.id}}", "error": "Classificatie mislukt: {{korte foutomschrijving}}" }
+   ```
+   De lead krijgt dan *Verwerking mislukt* en kan opnieuw worden verstuurd.
+
+### Stap 7 – Instellingen in de app (`sales-assistant/.env`)
+Open `.env` met Kladblok en vul in:
+
+```
+MAKE_WEBHOOK_URL=   (het webhookadres uit stap 2)
+MAKE_WEBHOOK_SECRET=   (de API-sleutel uit stap 2)
+```
+
+Sla op en herstart de app: in de terminal **Ctrl+C**, en dan `npm.cmd run dev`.
+- Links onder in de app staat nu **Make: gekoppeld**.
+- `MAKE_CALLBACK_SECRET` en `PUBLIC_BASE_URL` zijn **niet** nodig zolang je de directe Webhook response gebruikt.
+
+### Stap 8 – Eerste test (pas na jouw akkoord over kosten)
+Elke beoordeling kost Make-operaties en een kleine hoeveelheid Claude-tokens op jouw Anthropic-account in Make.
+
+1. Zet de kopie in Make **aan** (scheduling: *Immediately as data arrives*).
+2. Voeg in de app **één** bedrijf toe, bijvoorbeeld een bekende groothandel, en klik **Laten beoordelen**.
+3. Controleer in Make bij **History** van de kopie:
+   - Komen alleen bedrijfsgegevens binnen, zonder contactpersoon, e-mail, telefoon of notities?
+   - Gaf de Claude-module JSON terug?
+4. Controleer in de app, tabblad **Leadbeoordeling**:
+   - De tabel "Opbouw van de leadscore" is gevuld.
+   - Onderaan staat **"Dit komt overeen"**: Make en de app rekenden hetzelfde.
+5. Staat er **"Dit wijkt af"**, kijk dan of stap 5 of de mapping in stap 6 klopt.
+
+## Problemen oplossen
+
+| Melding in de app | Oorzaak | Oplossing |
+|---|---|---|
+| Beoordeling nog niet uitgevoerd: koppeling niet ingesteld | `.env` mist URL of geheim | Stap 7 |
+| Make antwoordde met status 401 | API-sleutel klopt niet | De sleutel in Make en in `.env` moet gelijk zijn |
+| Make gaf geen beoordeling terug | De Webhook response ontbreekt, of de kopie staat uit | Stap 6, en de kopie aanzetten |
+| Make reageerde niet binnen 150 seconden | Make is traag of de kopie staat uit | Kopie aanzetten. Eventueel `MAKE_TIMEOUT_SECONDS` verhogen (Make wacht zelf maximaal 180 s) |
+| Afwijking tussen Make en de app | Mapping of landveld afwijkend | Stap 5 en 6 nalopen |
+| Controle nodig – AANVULLEN | Kerngegevens onbekend (sector, type of schaal) | Bedrijfsinformatie aanvullen of opzoeken, opnieuw beoordelen |
 
 ## Wat is getest en wat niet
-- **Lokaal getest** (`tests/api.test.ts`, M1–M7) met een **nagebootste** Make-webhook: geheime header, alleen gefilterde velden, opaque ID's, callback met fout en goed geheim, dubbele callback, synchroon antwoord, afwijking met Make, ongeldige JSON, Make-fout, alleen mislukte opnieuw, time-out.
-- **Niet getest**: een echte Make-run. Daar is jouw toestemming voor nodig (kosten per run, en het wijzigen of klonen van een scenario). Status: *Externe controle nodig*.
 
-## Kosten en risico's
-- Elke beoordeling kost Make-operaties en Claude-tokens. De app voorkomt dubbele verzending (idempotentie), maar "Ook opnieuw beoordelen" kost wel opnieuw.
-- Een gelekt webhookadres zonder API key kan misbruikt worden. Gebruik daarom altijd het geheim, en roteer het als je twijfelt.
+- **Lokaal getest** met een **nagebootste** Make-webhook (`tests/api.test.ts` en `tests/fakeServices.ts`):
+  - het geheim in de header;
+  - alleen gefilterde velden en opaque ID's;
+  - synchroon antwoord, callback, afwijking (ook per deelscore), ongeldige JSON, Make-fout en time-out;
+  - het opnieuw versturen van alleen mislukte leads;
+  - geen koppeling → *Beoordeling nog niet uitgevoerd*.
+
+  De nagebootste webhook gebruikt een **testclassificatie zonder AI**. Die zegt dus niets over de kwaliteit van de echte beoordeling.
+- **Niet getest:** een echte run van de Make-kopie. Daarvoor zijn nodig: de kopie, jouw sleutels in `.env` en jouw akkoord over de kosten. Status: **Nog niet uitgevoerd**.

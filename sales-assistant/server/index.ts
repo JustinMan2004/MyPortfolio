@@ -1,12 +1,30 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import express from 'express';
-import { loadConfig } from './config';
+import crypto from 'node:crypto';
+import { claudeConfigured, loadConfig, makeConfigured, type AppConfig } from './config';
 import { Store } from './store';
 import { createApp } from './app';
 
+/**
+ * Lokaal (niet-productie): ontbreekt DATA_ENCRYPTION_KEY, dan wordt er één aangemaakt en in .env gezet,
+ * zodat ook de ontwikkelopslag nooit onversleuteld is. In productie moet de sleutel zelf worden ingesteld.
+ */
+function ensureLocalKey(cfg: AppConfig) {
+  if (cfg.production || cfg.dataEncryptionKey) return;
+  const key = crypto.randomBytes(32).toString('base64url');
+  const envFile = path.resolve('.env');
+  let text = fs.existsSync(envFile) ? fs.readFileSync(envFile, 'utf8') : '';
+  if (/^DATA_ENCRYPTION_KEY=.*$/m.test(text)) text = text.replace(/^DATA_ENCRYPTION_KEY=.*$/m, `DATA_ENCRYPTION_KEY=${key}`);
+  else text += `${text.endsWith('\n') || !text ? '' : '\n'}DATA_ENCRYPTION_KEY=${key}\n`;
+  fs.writeFileSync(envFile, text, { mode: 0o600 });
+  cfg.dataEncryptionKey = key;
+  console.log('Er is een versleutelingssleutel voor de lokale opslag aangemaakt en in .env gezet (DATA_ENCRYPTION_KEY). Bewaar dit bestand goed: zonder sleutel zijn de gegevens niet te lezen.');
+}
+
 async function main() {
   const cfg = loadConfig();
+  ensureLocalKey(cfg);
   const store = new Store(cfg.dataDir, cfg.dataEncryptionKey);
   const { app } = createApp(cfg, store);
 
@@ -27,7 +45,7 @@ async function main() {
 
   app.listen(cfg.port, () => {
     console.log(`Jan Zandbergen | Sales Assistant draait op http://localhost:${cfg.port}`);
-    console.log(`Inloggen: ${cfg.authMode} · Leadbeoordeling: ${cfg.assessmentMode} · Gespreksvoorbereiding: ${cfg.preparationMode} · Demo: ${cfg.demoMode ? 'aan' : 'uit'}`);
+    console.log(`Inloggen: ${cfg.authMode} · Leadbeoordeling (Make): ${makeConfigured(cfg) ? 'gekoppeld' : 'NIET ingesteld'} · Claude (opzoeken en gespreksvoorbereiding): ${claudeConfigured(cfg) ? 'gekoppeld, model ' + cfg.anthropicModel : 'NIET ingesteld'}`);
   });
 }
 

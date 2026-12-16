@@ -1,4 +1,4 @@
-import { Card, LabelBadge, PageHeader, StatusBadge, ModeBadge } from '../ui';
+import { Card, LabelBadge, PageHeader, StatusBadge } from '../ui';
 import type { AssessmentStatus } from '../../shared/types';
 
 const STATUS_UITLEG: [AssessmentStatus, string][] = [
@@ -17,7 +17,7 @@ export default function Help() {
       <div className="grid gap-5 lg:grid-cols-2">
         <Card title="Zo werkt het in vier stappen">
           <ol className="list-inside list-decimal space-y-2 text-sm">
-            <li><strong>Importeren</strong>: kies een Excel- of CSV-bestand, koppel de kolommen en controleer het voorbeeld.</li>
+            <li><strong>Toevoegen</strong>: voeg een bedrijf toe op naam of website (de app zoekt openbare informatie op die jij controleert), of importeer een Excel- of CSV-bestand.</li>
             <li><strong>Beoordelen</strong>: selecteer leads en klik Laten beoordelen. Je ziet vooraf precies welke gegevens worden verstuurd.</li>
             <li><strong>Controleren</strong>: open een lead, bekijk AI-inschatting en vaste regels, en keur goed, pas aan of wijs af (met reden).</li>
             <li><strong>Opvolgen</strong>: bereid het gesprek voor, leg notities en contactmomenten vast en plan vervolgacties.</li>
@@ -34,8 +34,9 @@ export default function Help() {
         <Card title="Beoordelingsstatussen">
           <dl className="space-y-2 text-sm">{STATUS_UITLEG.map(([s, t]) => <div key={s}><dt><StatusBadge status={s} /></dt><dd className="ml-5 text-slate-700">{t}</dd></div>)}</dl>
         </Card>
-        <Card title="Simulatie en echte koppeling">
-          <p className="text-sm">Uitkomsten met het label <ModeBadge mode="simulatie" /> zijn <strong>niet</strong> door AI gemaakt. Ze bootsen de keten na om de werking te laten zien. Uitkomsten van de echte koppeling zijn gemarkeerd als <ModeBadge mode="make" /> of <ModeBadge mode="claude" />.</p>
+        <Card title="Echte koppelingen, geen simulatie">
+          <p className="text-sm">Een score komt alleen uit de echte leadbeoordelaar in Make.com (Claude classificeert, vaste regels rekenen). Is die koppeling nog niet ingesteld, dan zie je "Beoordeling nog niet uitgevoerd" en nooit een geschatte of willekeurige score. Bij "Opbouw van de leadscore" zie je per criterium de classificatie, de rekenregel en de punten.</p>
+          <p className="mt-2 text-sm">Dit is een praktijkcase van een student, geen officieel product van Jan Zandbergen. Contactgegevens kunnen voorbeeldgegevens zijn: gebruik ze niet om personen te benaderen.</p>
           <p className="mt-2 text-sm">Commerciële statussen (Nieuw, Interessant, Gesprek gepland, enzovoort) staan los van het AI-label: die beheer je zelf.</p>
         </Card>
         <Card title="Privacy in het kort">

@@ -18,3 +18,19 @@ De prompt voor de gespreksvoorbereiding is overgenomen uit de bestaande gespreks
 - Eigen prompts en aanpassingen in sprint 6 en 7.
 - Waar de AI-uitkomst niet klopte en wat ik heb gedaan.
 - Welke voorstellen van de AI ik heb afgewezen, en waarom.
+
+
+## Correctieprompt "BELANGRIJKE CORRECTIE OP DE HUIDIGE IMPLEMENTATIE"
+- **Vraag.**
+  - Stop met gesimuleerde beoordelingen.
+  - Documenteer en behoud het oorspronkelijke Make + Claude-model.
+  - Zorg dat elk bedrijf toe te voegen is (naam, website, Excel/CSV).
+  - Bouw centrale klantprofielen met de opbouw van de leadscore.
+  - Integreer beide oplossingen volledig.
+  - Toets alles tegen de privacyregels.
+  - Gebruik een testset van ≥20 echte bedrijven.
+  - Werk de acceptatiematrix bij.
+- **Nieuwe prompts in de app:**
+  - `server/research.ts`: opzoeken van openbare bedrijfsinformatie. Alleen bronnen, niets verzinnen, geen persoonsnamen, kandidaten bij twijfel, Nederlandse landnamen.
+  - `server/preparation.ts`: de bestaande voorbereidingsprompt, uitgebreid met de gevraagde onderdelen. Geen positieve verkooppraat bij KOUD of knock-out, en alleen controleerbare productgroepen van Jan Zandbergen.
+- **Niet gewijzigd.** De classificatieprompt in Make (module 3).

@@ -1,15 +1,16 @@
 /**
- * Integratielaag leadbeoordeling.
- * Selectie -> controle -> privacyfilter -> Make (of simulatie) -> Claude-classificatie -> vaste regels -> resultaat.
+ * Integratielaag leadbeoordeling: de ORIGINELE leadbeoordelaar (Make-scenario + Claude) doet het werk.
+ * Selectie -> controle -> privacyfilter -> Make-webhook (per lead) -> Claude-classificatie in Make ->
+ * vaste rekenregels in Make -> antwoord terug -> de app rekent dezelfde regels na en vergelijkt.
+ * Er bestaat geen gesimuleerde beoordeling: zonder ingestelde koppeling wordt niets beoordeeld.
  * Idempotent: een ongewijzigde, al beoordeelde lead wordt niet opnieuw verstuurd (geen dubbele AI-kosten).
  */
 import crypto from 'node:crypto';
-import type { AppConfig } from './config';
+import { makeConfigured, type AppConfig } from './config';
 import { Store, newId, now } from './store';
 import type { Assessment, Lead, AssessmentStatus } from '../shared/types';
 import { buildAiPayload } from '../shared/privacy';
 import { applyRules, controlerenResult, normalizeClassification, RULES_VERSION, ClassificationError } from '../shared/scoring';
-import { simulateClassification } from './simulation';
 
 export interface SkipInfo { leadId: string; bedrijfsnaam: string; reden: string }
 
@@ -17,7 +18,15 @@ export function inputHash(payload: Record<string, string>): string {
   return crypto.createHash('sha256').update(RULES_VERSION + JSON.stringify(payload)).digest('hex');
 }
 
+export class MakeNotConfigured extends Error {}
+export const NOT_CONFIGURED_MSG = 'Beoordeling nog niet uitgevoerd: de koppeling met de leadbeoordelaar in Make.com is nog niet ingesteld (zie Instellingen → Koppelingen).';
+
 export class AssessmentService {
+  /** Beoordelingen die nog in de wachtrij staan of waarvan het verzoek nog loopt (eigen time-out). */
+  private active = new Set<string>();
+  /** Moment waarop Make het verzoek accepteerde en het resultaat via de callback moet komen. */
+  private acceptedAt = new Map<string, number>();
+
   constructor(private cfg: AppConfig, private store: Store, private log: (ownerId: string, leadId: string, type: any, text: string) => void) {}
 
   private setLeadStatus(lead: Lead, status: AssessmentStatus, reason = '') {
@@ -39,6 +48,7 @@ export class AssessmentService {
   }
 
   async start(ownerId: string, leadIds: string[], force = false): Promise<{ requestId: string | null; queued: number; skipped: SkipInfo[] }> {
+    if (!makeConfigured(this.cfg)) throw new MakeNotConfigured(NOT_CONFIGURED_MSG);
     const skipped: SkipInfo[] = [];
     const items: { lead: Lead; a: Assessment }[] = [];
     const requestId = newId();
@@ -53,7 +63,7 @@ export class AssessmentService {
       }
       const a: Assessment = {
         id: newId(), ownerId, leadId: id, requestId, itemRef: crypto.randomBytes(8).toString('hex'), inputHash: c.hash,
-        mode: this.cfg.assessmentMode, sentPayload: c.payload, status: 'in_behandeling', error: '', classification: null,
+        mode: 'make', sentPayload: c.payload, status: 'in_behandeling', error: '', classification: null,
         result: null, makeResult: null, createdAt: now(), completedAt: null, review: null,
       };
       this.store.insert('assessments', a);
@@ -63,39 +73,41 @@ export class AssessmentService {
     }
     if (!items.length) return { requestId: null, queued: 0, skipped };
 
-    if (this.cfg.assessmentMode === 'simulatie') {
-      setTimeout(() => {
-        for (const { a } of items) this.complete(a.requestId, a.itemRef, { classification: simulateClassification(a.sentPayload) });
-      }, this.cfg.simulationDelayMs);
-    } else {
-      void this.sendToMake(requestId, items.map((i) => i.a));
-    }
+    void this.sendAll(requestId, items.map((i) => i.a));
     return { requestId, queued: items.length, skipped };
   }
 
-  private async sendToMake(requestId: string, items: Assessment[]) {
-    const callbackUrl = `${this.cfg.publicBaseUrl.replace(/\/+$/, '')}/api/integrations/make/callback`;
-    const body = {
-      requestId, callbackUrl, rulesVersion: RULES_VERSION,
-      leads: items.map((a) => ({ id: a.itemRef, ...a.sentPayload })),
-    };
+  /** Verstuurt de leads één voor één (met beperkte gelijktijdigheid) naar de Make-webhook. */
+  private async sendAll(requestId: string, items: Assessment[]) {
+    for (const a of items) this.active.add(a.id);
+    const queue = [...items];
+    const worker = async () => { for (let a = queue.shift(); a; a = queue.shift()) await this.sendOne(requestId, a); };
+    await Promise.all(Array.from({ length: Math.min(this.cfg.makeConcurrency, queue.length) }, worker));
+  }
+
+  private async sendOne(requestId: string, a: Assessment) {
+    const item = { id: a.itemRef, ...a.sentPayload };
+    const callbackUrl = this.cfg.makeCallbackSecret && this.cfg.publicBaseUrl ? `${this.cfg.publicBaseUrl.replace(/\/+$/, '')}/api/integrations/make/callback` : '';
+    const body = { requestId, rulesVersion: RULES_VERSION, ...(callbackUrl ? { callbackUrl } : {}), lead: item, leads: [item] };
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), this.cfg.makeTimeoutSeconds * 1000);
     try {
-      const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 30_000);
       const r = await fetch(this.cfg.makeWebhookUrl, {
         method: 'POST', signal: ctrl.signal,
         headers: { 'content-type': 'application/json', 'x-make-apikey': this.cfg.makeWebhookSecret },
         body: JSON.stringify(body),
       });
-      clearTimeout(t);
-      if (!r.ok) throw new Error(`Make antwoordde met status ${r.status}`);
       const text = await r.text();
+      if (!r.ok) throw new Error(`Make antwoordde met status ${r.status}`);
       let json: any = null;
-      try { json = JSON.parse(text); } catch { /* "Accepted": resultaat komt via callback */ }
+      try { json = JSON.parse(text); } catch { /* bijv. "Accepted": resultaat komt via de callback */ }
       if (json && Array.isArray(json.results)) this.handleResults(requestId, json.results);
+      else if (json && (json.classification !== undefined || json.error)) this.complete(requestId, String(json.id ?? a.itemRef), json);
+      else if (!callbackUrl) this.fail(a, 'Make gaf geen beoordeling terug. Controleer de module "Webhook response" in het scenario.');
+      else this.acceptedAt.set(a.id, Date.now());
     } catch (e: any) {
-      for (const a of items) this.fail(a, e?.name === 'AbortError' ? 'Make reageerde niet binnen 30 seconden.' : `Versturen naar Make mislukt: ${e?.message ?? 'onbekende fout'}`);
-    }
+      this.fail(a, e?.name === 'AbortError' ? `Make reageerde niet binnen ${this.cfg.makeTimeoutSeconds} seconden.` : `Versturen naar Make mislukt: ${e?.message ?? 'onbekende fout'}`);
+    } finally { clearTimeout(t); this.active.delete(a.id); }
   }
 
   /** Verwerkt resultaten (uit het webhook-antwoord of de callback). Dubbele callbacks worden genegeerd. */
@@ -125,10 +137,13 @@ export class AssessmentService {
       let result;
       try { result = applyRules(cl, lead?.company.land ?? ''); }
       catch (e) { if (e instanceof ClassificationError) result = controlerenResult(e.message); else throw e; }
-      const makeResult = r.make_result && typeof r.make_result === 'object'
-        ? { score: Number(r.make_result.score), label: String(r.make_result.label), status: String(r.make_result.status) } : null;
+      const mr = r.make_result && typeof r.make_result === 'object' ? r.make_result : null;
+      const makeResult = mr
+        ? { score: Number(mr.score), label: String(mr.label).trim().toUpperCase(), status: String(mr.status ?? '').trim().toUpperCase(), ...(mr.subscores && typeof mr.subscores === 'object' ? { subscores: Object.fromEntries(Object.entries(mr.subscores).map(([k, v]) => [k, v === null || v === '' || String(v).toLowerCase() === 'onbekend' || Number(v) < 0 ? null : Number(v)])) } : {}) }
+        : null;
       if (result.status !== 'OK') { leadStatus = 'controle_nodig'; reason = result.status === 'AANVULLEN' ? 'Kerngegevens ontbreken (AANVULLEN).' : 'Classificatie niet volledig leesbaar (CONTROLEREN).'; }
-      if (makeResult && (makeResult.label !== result.label || makeResult.score !== result.score)) {
+      const subDiff = makeResult?.subscores ? Object.entries(makeResult.subscores).some(([k, v]) => k in result.subscores && (result.subscores as any)[k] !== v) : false;
+      if (makeResult && (makeResult.label !== result.label || makeResult.score !== result.score || subDiff)) {
         leadStatus = 'controle_nodig'; reason = `Afwijking tussen Make (${makeResult.label} ${makeResult.score}) en de app (${result.label} ${result.score}).`;
       }
       this.store.update<Assessment>('assessments', a.ownerId, a.id, { status: 'beoordeeld', classification: cl, result, makeResult, completedAt: now() });
@@ -136,7 +151,7 @@ export class AssessmentService {
         this.setLeadStatus(lead, leadStatus, reason);
         if (lead.commercialStatus === 'nieuw') this.store.update<Lead>('leads', lead.ownerId, lead.id, { commercialStatus: 'te_beoordelen' });
       }
-      this.log(a.ownerId, a.leadId, 'beoordeling', `${a.mode === 'simulatie' ? 'Gesimuleerde beoordeling' : 'AI-beoordeling via Make'}: ${result.label}, score ${result.score} (${result.status}).`);
+      this.log(a.ownerId, a.leadId, 'beoordeling', `AI-beoordeling via Make (oorspronkelijke leadbeoordelaar): ${result.label}, score ${result.score} (${result.status}).`);
     } catch (e: any) {
       const res = controlerenResult(`Ongeldige classificatie: ${e?.message ?? 'onbekend'}`);
       this.store.update<Assessment>('assessments', a.ownerId, a.id, { status: 'beoordeeld', result: res, completedAt: now() });
@@ -158,8 +173,9 @@ export class AssessmentService {
   expireStale() {
     const limit = Date.now() - this.cfg.makeTimeoutSeconds * 1000;
     for (const a of this.store.allPendingAssessments()) {
-      const simLimit = Date.now() - Math.max(60_000, this.cfg.simulationDelayMs * 10);
-      if (Date.parse(a.createdAt) < (a.mode === 'make' ? limit : simLimit)) this.fail(a, a.mode === 'make' ? `Geen antwoord van Make binnen ${this.cfg.makeTimeoutSeconds} seconden.` : 'Simulatie onderbroken (bijv. door een herstart). Probeer opnieuw.');
+      if (this.active.has(a.id) && this.cfg.makeTimeoutSeconds > 0) continue;
+      const since = this.acceptedAt.get(a.id) ?? Date.parse(a.createdAt);
+      if (since <= limit) { this.fail(a, `Geen antwoord van Make binnen ${this.cfg.makeTimeoutSeconds} seconden.`); this.acceptedAt.delete(a.id); }
     }
   }
 }

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { buildAiPayload, scanText, redactText, ALLOWLIST, NEVER_TO_AI } from '../shared/privacy';
-import type { CompanyFields } from '../shared/types';
+import { EMPTY_COMPANY, type CompanyFields } from '../shared/types';
 
-const company = (o: Partial<CompanyFields> = {}): CompanyFields => ({ bedrijfsnaam: 'Voorbeeld B.V.', branche: 'Groothandel', land: 'Nederland', typeKlant: 'Groothandel', omvang: '5 vestigingen', website: 'voorbeeld.example', opmerking: '', bron: 'Beurs', ...o });
+const company = (o: Partial<CompanyFields> = {}): CompanyFields => ({ ...EMPTY_COMPANY, bedrijfsnaam: 'Voorbeeld B.V.', branche: 'Groothandel', land: 'Nederland', typeKlant: 'Groothandel', omvang: '5 vestigingen', website: 'voorbeeld.example', opmerking: '', bron: 'Beurs', ...o });
 
 describe('privacyfilter', () => {
   it('P1 allowlist bevat geen CRM-velden', () => {
@@ -43,7 +43,7 @@ describe('privacyfilter', () => {
   });
   it('P9 lege velden worden "Onbekend" en lange tekst wordt ingekort', () => {
     const p = buildAiPayload('leadbeoordeling', company({ opmerking: 'a'.repeat(5000), branche: '' }), false);
-    expect(p.payload.opmerking.length).toBe(1500);
+    expect(p.payload.opmerking.length).toBe(2500);
     expect(p.payload.branche).toBe('Onbekend');
   });
 });

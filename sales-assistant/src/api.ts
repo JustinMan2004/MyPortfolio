@@ -1,5 +1,5 @@
 export class ApiError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  constructor(public status: number, message: string, public data: any = null) { super(message); }
 }
 
 export async function api<T = any>(path: string, opts: { method?: string; body?: unknown } = {}): Promise<T> {
@@ -14,7 +14,7 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
   try { json = text ? JSON.parse(text) : null; } catch { json = null; }
   if (!r.ok) {
     if (r.status === 401 && !path.startsWith('/auth')) window.dispatchEvent(new Event('auth-expired'));
-    throw new ApiError(r.status, json?.error ?? `Er ging iets mis (status ${r.status}).`);
+    throw new ApiError(r.status, json?.error ?? `Er ging iets mis (status ${r.status}).`, json);
   }
   return json as T;
 }

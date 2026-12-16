@@ -14,18 +14,22 @@ export interface AppConfig {
   supabaseUrl: string;
   supabaseAnonKey: string;
   allowedEmails: string[];
-  assessmentMode: 'make' | 'simulatie';
   makeWebhookUrl: string;
   makeWebhookSecret: string;
   makeCallbackSecret: string;
   makeTimeoutSeconds: number;
-  preparationMode: 'claude' | 'simulatie';
+  makeConcurrency: number;
   anthropicApiKey: string;
   anthropicModel: string;
-  demoMode: boolean;
+  /** Alleen voor tests (lokale nep-API); leeg = officiële Anthropic API. */
+  anthropicBaseUrl: string;
   retentionDays: number;
-  simulationDelayMs: number;
+  practiceCaseNotice: boolean;
 }
+
+/** Leadbeoordeling via het Make-scenario is ingesteld. */
+export const makeConfigured = (c: AppConfig) => !!(c.makeWebhookUrl && c.makeWebhookSecret);
+export const claudeConfigured = (c: AppConfig) => !!c.anthropicApiKey;
 
 const env = (k: string, d = '') => (process.env[k] ?? d).trim();
 
@@ -43,17 +47,16 @@ export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     supabaseUrl: env('SUPABASE_URL').replace(/\/+$/, ''),
     supabaseAnonKey: env('SUPABASE_ANON_KEY'),
     allowedEmails: env('ALLOWED_EMAILS').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
-    assessmentMode: env('ASSESSMENT_MODE', 'simulatie') === 'make' ? 'make' : 'simulatie',
     makeWebhookUrl: env('MAKE_WEBHOOK_URL'),
     makeWebhookSecret: env('MAKE_WEBHOOK_SECRET'),
     makeCallbackSecret: env('MAKE_CALLBACK_SECRET'),
-    makeTimeoutSeconds: Number(env('MAKE_TIMEOUT_SECONDS', '120')) || 120,
-    preparationMode: env('PREPARATION_MODE', 'simulatie') === 'claude' ? 'claude' : 'simulatie',
+    makeTimeoutSeconds: Number(env('MAKE_TIMEOUT_SECONDS', '150')) || 150,
+    makeConcurrency: Math.min(5, Math.max(1, Number(env('MAKE_CONCURRENCY', '2')) || 2)),
     anthropicApiKey: env('ANTHROPIC_API_KEY'),
-    anthropicModel: env('ANTHROPIC_MODEL', 'claude-sonnet-5-5'),
-    demoMode: env('DEMO_MODE', 'true') !== 'false',
+    anthropicModel: env('ANTHROPIC_MODEL', 'claude-opus-5-5'),
+    anthropicBaseUrl: '',
     retentionDays: Number(env('RETENTION_DAYS', '180')) || 180,
-    simulationDelayMs: Number(env('SIMULATION_DELAY_MS', '1500')),
+    practiceCaseNotice: env('PRACTICE_CASE_NOTICE', 'true') !== 'false',
     ...overrides,
   };
   validateConfig(cfg);
@@ -68,10 +71,10 @@ export function validateConfig(c: AppConfig) {
     if (c.dataEncryptionKey.length < 16) errors.push('DATA_ENCRYPTION_KEY (minimaal 16 tekens) is verplicht in productie: gegevens worden versleuteld opgeslagen.');
   }
   if (c.authMode === 'supabase' && (!c.supabaseUrl || !c.supabaseAnonKey)) errors.push('SUPABASE_URL en SUPABASE_ANON_KEY zijn verplicht bij AUTH_MODE=supabase.');
-  if (c.assessmentMode === 'make') {
-    if (!/^https:\/\//.test(c.makeWebhookUrl)) errors.push('MAKE_WEBHOOK_URL moet met https:// beginnen.');
-    if (!c.makeWebhookSecret || !c.makeCallbackSecret) errors.push('MAKE_WEBHOOK_SECRET en MAKE_CALLBACK_SECRET zijn verplicht bij ASSESSMENT_MODE=make.');
+  if (c.makeWebhookUrl) {
+    const localTest = !c.production && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(c.makeWebhookUrl);
+    if (!/^https:\/\//.test(c.makeWebhookUrl) && !localTest) errors.push('MAKE_WEBHOOK_URL moet met https:// beginnen.');
+    if (!c.makeWebhookSecret) errors.push('MAKE_WEBHOOK_SECRET is verplicht als MAKE_WEBHOOK_URL is ingevuld.');
   }
-  if (c.preparationMode === 'claude' && !c.anthropicApiKey) errors.push('ANTHROPIC_API_KEY ontbreekt bij PREPARATION_MODE=claude.');
   if (errors.length) throw new Error('Configuratiefout:\n- ' + errors.join('\n- '));
 }

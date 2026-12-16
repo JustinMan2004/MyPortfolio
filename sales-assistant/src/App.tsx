@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { LayoutDashboard, Users, Upload, MessagesSquare, ListTodo, Settings, LifeBuoy, LogOut, FlaskConical, Menu, X } from 'lucide-react';
+import { LayoutDashboard, Users, Upload, MessagesSquare, ListTodo, Settings, LifeBuoy, LogOut, Info, Menu, X } from 'lucide-react';
 import { api } from './api';
 import { useRoute } from './router';
 import { SessionCtx, type Session } from './context';
 import { Spinner, ToastProvider, cx } from './ui';
 import type { PublicConfig } from '../shared/types';
-import { DEMO_BANNER } from '../shared/demoData';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Leads from './pages/Leads';
@@ -74,9 +73,14 @@ function Shell({ onLogout }: { onLogout: () => void }) {
       {(s) => (
         <div className="min-h-screen">
           <a href="#main" className="skip-link">Naar de inhoud</a>
+          {s!.config.practiceCaseNotice && (
+            <div className="no-print flex items-center justify-center gap-2 bg-brand-800 px-4 py-1.5 text-center text-xs text-white" role="note">
+              <Info size={14} aria-hidden />Praktijkcase (minor Futureproof met AI): geen officieel product van Jan Zandbergen. Contactgegevens kunnen voorbeeldgegevens zijn; gebruik ze niet om personen te benaderen.
+            </div>
+          )}
           {s!.demoActive && (
-            <div className="no-print flex items-center justify-center gap-2 bg-violet-800 px-4 py-1.5 text-center text-sm font-medium text-white" role="note">
-              <FlaskConical size={16} aria-hidden />{DEMO_BANNER}
+            <div className="no-print bg-amber-100 px-4 py-1.5 text-center text-sm text-amber-900" role="note">
+              Er staan nog fictieve demoleads uit een eerdere versie in je overzicht. <a className="underline" href="#/instellingen">Verwijderen via Instellingen</a>.
             </div>
           )}
           <header className="no-print flex items-center justify-between bg-brand-900 px-4 py-3 text-white lg:hidden">
@@ -105,8 +109,8 @@ function Shell({ onLogout }: { onLogout: () => void }) {
               </ul>
               <div className="border-t border-brand-800 p-4 text-sm">
                 <div className="mb-2 flex flex-wrap gap-1 text-xs">
-                  <span className="rounded bg-brand-800 px-1.5 py-0.5" title="Leadbeoordeling">Beoordeling: {s!.config.assessmentMode === 'make' ? 'Make' : 'Simulatie'}</span>
-                  <span className="rounded bg-brand-800 px-1.5 py-0.5" title="Gespreksvoorbereiding">Voorbereiding: {s!.config.preparationMode === 'claude' ? 'Claude' : 'Simulatie'}</span>
+                  <span className={cx('rounded px-1.5 py-0.5', s!.config.makeConfigured ? 'bg-brand-800' : 'bg-amber-200 text-amber-950')} title="Leadbeoordeling via het Make-scenario">Make: {s!.config.makeConfigured ? 'gekoppeld' : 'niet ingesteld'}</span>
+                  <span className={cx('rounded px-1.5 py-0.5', s!.config.claudeConfigured ? 'bg-brand-800' : 'bg-amber-200 text-amber-950')} title="Opzoeken en gespreksvoorbereiding">Claude: {s!.config.claudeConfigured ? 'gekoppeld' : 'niet ingesteld'}</span>
                 </div>
                 <p className="truncate text-brand-100" title={s!.user.email}>{s!.user.name}</p>
                 <button type="button" onClick={onLogout} className="mt-2 inline-flex items-center gap-2 rounded px-2 py-1 text-brand-50 hover:bg-brand-800"><LogOut size={16} aria-hidden />Uitloggen</button>
