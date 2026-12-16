@@ -152,6 +152,7 @@ export default function ImportPage() {
             <input id="file" type="file" accept=".xlsx,.xls,.csv,text/csv" className="sr-only" onChange={(e) => void onFile(e.target.files?.[0])} />
             {busy && <Spinner label="Bestand lezen…" />}
           </Card>
+          <MakeRunCard />
           <Card title="Voorbeeldsjabloon">
             <p className="mb-3 text-sm text-slate-700">Gebruik het sjabloon met de juiste kolommen. De kolommen contactpersoon, e-mail, telefoon en notities komen alleen in het CRM.</p>
             <div className="flex flex-wrap gap-2">
@@ -275,5 +276,25 @@ export default function ImportPage() {
         </Card>
       )}
     </>
+  );
+}
+
+/** Laadt de 20 leads uit de Make-run van 2 december 2026, met de beoordeling die Make toen gaf. */
+function MakeRunCard() {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    setBusy(true);
+    try {
+      const r = await api<{ created: number; skipped: unknown[] }>('/import/make-run', { method: 'POST' });
+      toast(`${r.created} lead(s) met beoordeling ingeladen` + (r.skipped.length ? `, ${r.skipped.length} stonden er al.` : '.'));
+      go('leads');
+    } catch (e: any) { toast(e?.message ?? 'Inladen mislukt.', 'error'); } finally { setBusy(false); }
+  };
+  return (
+    <Card title="Leads uit de leadbeoordelaar (Make)" icon={<Send size={18} aria-hidden />}>
+      <p className="mb-3 text-sm text-slate-700">De 20 leads die de leadbeoordelaar in Make op 2 december 2026 heeft beoordeeld, met bedrijfsgegevens, score, label en onderbouwing. Er gaat niets naar AI.</p>
+      <Button variant="primary" icon={<Download size={16} aria-hidden />} onClick={() => void run()} disabled={busy}>{busy ? 'Bezig…' : '20 leads inladen'}</Button>
+    </Card>
   );
 }

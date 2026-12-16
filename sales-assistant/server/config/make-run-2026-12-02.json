@@ -1,0 +1,825 @@
+{
+ "bron": "Make-scenario \"Leadbeoordelaar Jan Zandbergen v2 (sprint 6)\", run van 2 december 2026 (resultaten-sheet Resultaten_S6). Openbare bedrijfsgegevens, geen persoonsgegevens.",
+ "leads": [
+  {
+   "externalId": "L-101",
+   "company": {
+    "bedrijfsnaam": "Transgourmet Ibérica",
+    "branche": "foodservice- en cash & carry-groothandel",
+    "land": "Spanje",
+    "typeKlant": "groothandel voor horeca (cash & carry Gros Mercat en bezorging)",
+    "omvang": "70 Gros Mercat-vestigingen en 6 distributieplatforms",
+    "website": "transgourmet.es",
+    "opmerking": "Onderdeel van de Zwitserse Transgourmet-groep (Coop)",
+    "bron": "transgourmet.es (persberichten 2023)"
+   },
+   "classification": {
+    "bedrijfstype": "groothandel",
+    "knock_out": "nee",
+    "knock_out_reden": "",
+    "aantal_locaties": "76",
+    "aantal_klanten": "Onbekend",
+    "vlees_of_kip_genoemd": "nee",
+    "inkoopaanwijzing": "nee",
+    "inkoopaanwijzing_tekst": "",
+    "onderbouwing": "Foodservice- en cash & carry-groothandel die horeca beleverd via 70 Gros Mercat-vestigingen en 6 distributieplatforms. Past als groothandel voor horeca, maar in de gegevens wordt geen vlees, gevogelte of kip genoemd.",
+    "bronnen": "transgourmet.es (persberichten 2023); website: transgourmet.es",
+    "zekerheid": "middel",
+    "ontbrekende_informatie": "aantal klanten, assortiment (vlees/kip), inkoopcontact"
+   },
+   "make_result": {
+    "score": 90,
+    "label": "WARM",
+    "status": "OK",
+    "subscores": {
+     "sectorfit": 25,
+     "typeAfnemer": 20,
+     "schaal": 20,
+     "assortiment": 10,
+     "land": 10,
+     "inkoop": 5
+    }
+   },
+   "beoordeeldOp": "2026-12-02T14:35:00.000Z"
+  },
+  {
+   "externalId": "L-102",
+   "company": {
+    "bedrijfsnaam": "Makro España",
+    "branche": "cash & carry-groothandel",
+    "land": "Spanje",
+    "typeKlant": "groothandel; 82% van de klanten is restaurant",
+    "omvang": "37 cash & carry-vestigingen in 15 regio's",
+    "website": "makro.es",
+    "opmerking": "Levert ook via eigen distributie en online aan horeca",
+    "bron": "forbes.es / cronista.com (2025)"
+   },
+   "classification": {
+    "bedrijfstype": "groothandel",
+    "knock_out": "nee",
+    "knock_out_reden": "",
+    "aantal_locaties": "37",
+    "aantal_klanten": "Onbekend",
+    "vlees_of_kip_genoemd": "nee",
+    "inkoopaanwijzing": "ja",
+    "inkoopaanwijzing_tekst": "Levert ook via eigen distributie en online aan horeca",
+    "onderbouwing": "Makro España is een cash & carry-groothandel met 37 vestigingen, waarvan 82% van de klanten restaurants zijn. Het bedrijf levert via eigen distributie aan horeca, wat past bij de doelgroep van Jan Zandbergen.",
+    "bronnen": "forbes.es / cronista.com (2025); makro.es",
+    "zekerheid": "middel",
+    "ontbrekende_informatie": "aantal klanten, assortiment (vlees/kip), inkoopcontact"
+   },
+   "make_result": {
+    "score": 95,
+    "label": "WARM",
+    "status": "OK",
+    "subscores": {
+     "sectorfit": 25,
+     "typeAfnemer": 20,
+     "schaal": 20,
+     "assortiment": 10,
+     "land": 10,
+     "inkoop": 10
+    }
+   },
+   "beoordeeldOp": "2026-12-02T14:35:00.000Z"
+  },
+  {
+   "externalId": "L-103",
+   "company": {
+    "bedrijfsnaam": "Bidfood Iberia",
+    "branche": "foodservice-distributeur",
+    "land": "Spanje",
+    "typeKlant": "hotels, restaurants en catering",
+    "omvang": "vestigingen o.a. in Barcelona, Madrid, Zaragoza, Sevilla, Bilbao en op de Balearen",
+    "website": "",
+    "opmerking": "Onderdeel van Bidcorp; nam vleesspecialist Sáenz Horeca over",
+    "bron": "alimarket.es"
+   },
+   "classification": {
+    "bedrijfstype": "groothandel",
+    "knock_out": "nee",
+    "knock_out_reden": "",
+    "aantal_locaties": "Onbekend",
+    "aantal_klanten": "Onbekend",
+    "vlees_of_kip_genoemd": "ja",
+    "inkoopaanwijzing": "ja",
+    "inkoopaanwijzing_tekst": "Nam vleesspecialist Sáenz Horeca over",
+    "onderbouwing": "Bidfood Iberia is een foodservice-distributeur (onderdeel van Bidcorp) die levert aan hotels, restaurants en catering. Door de overname van vleesspecialist Sáenz Horeca past het bedrijf goed bij de vraag naar vlees en gevogelte.",
+    "bronnen": "alimarket.es",
+    "zekerheid": "middel",
+    "ontbrekende_informatie": "omvang (aantal locaties of klanten), website, inkoopcontact"
+   },
+   "make_result": {
+    "score": 80,
+    "label": "TWIJFEL",
+    "status": "AANVULLEN",
+    "subscores": {
+     "sectorfit": 25,
+     "typeAfnemer": 20,
+     "schaal": null,
+     "assortiment": 15,
+     "land": 10,
+     "inkoop": 10
+    }
+   },
+   "beoordeeldOp": "2026-12-02T14:35:00.000Z"
+  },
+  {
+   "externalId": "L-104",
+   "company": {
+    "bedrijfsnaam": "Mercadona",
+    "branche": "supermarktketen",
+    "land": "Spanje",
+    "typeKlant": "retail (consumenten)",
+    "omvang": "1.603 supermarkten in Spanje (eind 2025)",
+    "website": "mercadona.es",
+    "opmerking": "",
+    "bron": "alimarket.es (2026)"
+   },
+   "classification": {
+    "bedrijfstype": "retail_keten",
+    "knock_out": "nee",
+    "knock_out_reden": "",
+    "aantal_locaties": "1603",
+    "aantal_klanten": "Onbekend",
+    "vlees_of_kip_genoemd": "nee",
+    "inkoopaanwijzing": "nee",
+    "inkoopaanwijzing_tekst": "",
+    "onderbouwing": "Mercadona is een supermarktketen die voeding verkoopt aan consumenten, met 1.603 supermarkten in Spanje. Het past qua type als retailklant, maar de gegevens noemen geen vlees, gevogelte of convenience chicken en geven geen inkoopaanwijzing.",
+    "bronnen": "alimarket.es (2026); mercadona.es",
+    "zekerheid": "middel",
+    "ontbrekende_informatie": "assortiment (vlees/kip), inkoopcontact, aantal klanten"
+   },
+   "make_result": {
+    "score": 70,
+    "label": "TWIJFEL",
+    "status": "OK",
+    "subscores": {
+     "sectorfit": 15,
+     "typeAfnemer": 10,
+     "schaal": 20,
+     "assortiment": 10,
+     "land": 10,
+     "inkoop": 5
+    }
+   },
+   "beoordeeldOp": "2026-12-02T14:35:00.000Z"
+  },
+  {
+   "externalId": "L-105",
+   "company": {
+    "bedrijfsnaam": "Sobrino de Botín",
+    "branche": "restaurant",
+    "land": "Spanje",
+    "typeKlant": "horeca",
+    "omvang": "1 restaurant in Madrid",
+    "website": "",
+    "opmerking": "Traditionele Spaanse keuken, bekend als oudste restaurant ter wereld",
+    "bron": "Guinness / vozpopuli.com"
+   },
+   "classification": {
+    "bedrijfstype": "horeca_los",
+    "knock_out": "nee",
+    "knock_out_reden": "",
+    "aantal_locaties": "1",
+    "aantal_klanten": "Onbekend",
+    "vlees_of_kip_genoemd": "nee",
+    "inkoopaanwijzing": "nee",
+    "inkoopaanwijzing_tekst": "",
+    "onderbouwing": "Sobrino de Botín is een enkel restaurant in Madrid met traditionele Spaanse keuken, wat past bij de horeca-doelgroep. Er is geen concrete aanwijzing in de gegevens dat het vlees, gevogelte of convenience inkoopt.",
+    "bronnen": "Guinness / vozpopuli.com",
+    "zekerheid": "laag",
+    "ontbrekende_informatie": "assortiment (vlees/kip), website, inkoopcontact, aantal klanten"
+   },
+   "make_result": {
+    "score": 49,
+    "label": "KOUD",
+    "status": "OK",
+    "subscores": {
+     "sectorfit": 25,
+     "typeAfnemer": 5,
+     "schaal": 3,
+     "assortiment": 6,
+     "land": 10,
+     "inkoop": 0
+    }
+   },
+   "beoordeeldOp": "2026-12-02T14:35:00.000Z"
+  },
+  {
+   "externalId": "L-106",
+   "company": {
+    "bedrijfsnaam": "D&A Charalambous (Frozen Foods) Ltd",
+    "branche": "groothandel diepvriesproducten",
+    "land": "Cyprus",
+    "typeKlant": "importeur en distributeur voor hotelketens, restaurants en supermarkten",
+    "omvang": "",
+    "website": "",
+    "opmerking": "Assortiment met vlees, gevogelte en vis",
+    "bron": "ergodotisi.com"
+   },
+   "classification": {
+    "bedrijfstype": "groothandel",
+    "knock_out": "nee",
+    "knock_out_reden": "",
+    "aantal_locaties": "Onbekend",
+    "aantal_klanten": "Onbekend",
+    "vlees_of_kip_genoemd": "ja",
+    "inkoopaanwijzing": "ja",
+    "inkoopaanwijzing_tekst": "importeur en distributeur voor hotelketens, restaurants en supermarkten",
+    "onderbouwing": "Het bedrijf is een groothandel in diepvriesproducten en importeur/distributeur voor hotelketens, restaurants en supermarkten. Het assortiment omvat vlees, gevogelte en vis, wat aansluit bij de focus op vlees en gevogelte.",
+    "bronnen": "ergodotisi.com",
+    "zekerheid": "middel",
+    "ontbrekende_informatie": "omvang (aantal locaties of klanten), website, inkoopcontact"
+   },
+   "make_result": {
+    "score": 80,
+    "label": "TWIJFEL",
+    "status": "AANVULLEN",
+    "subscores": {
+     "sectorfit": 25,
+     "typeAfnemer": 20,
+     "schaal": null,
+     "assortiment": 15,
+     "land": 10,
+     "inkoop": 10
+    }
+   },
+   "beoordeeldOp": "2026-12-02T14:35:00.000Z"
+  },
+  {
+   "externalId": "L-107",
+   "company": {
+    "bedrijfsnaam": "Qualifood Trading Ltd",
+    "branche": "foodservice-leverancier (diepvries, gekoeld, droog)",
+    "land": "Cyprus",
+    "typeKlant": "hotels, restaurants, minimarkten en supermarkten",
+    "omvang": "",
+    "website": "",
+    "opmerking": "Assortiment met gevogelte en vlees",
+    "bron": "carierista.com"
+   },
+   "classification": {
+    "bedrijfstype": "groothandel",
+    "knock_out": "nee",
+    "knock_out_reden": "",
+    "aantal_locaties": "Onbekend",
+    "aantal_klanten": "Onbekend",
+    "vlees_of_kip_genoemd": "ja",
+    "inkoopaanwijzing": "ja",
+    "inkoopaanwijzing_tekst": "Assortiment met gevogelte en vlees",
+    "onderbouwing": "Qualifood Trading Ltd is een foodservice-leverancier (diepvries, gekoeld, droog) die hotels, restaurants, minimarkten en supermarkten beleveert. Het assortiment omvat gevogelte en vlees, wat aansluit bij het profiel van Jan Zandbergen.",
+    "bronnen": "carierista.com; website: Onbekend",
+    "zekerheid": "middel",
+    "ontbrekende_informatie": "omvang (aantal locaties of klanten), website, inkoopcontact"
+   },
+   "make_result": {
+    "score": 80,
+    "label": "TWIJFEL",
+    "status": "AANVULLEN",
+    "subscores": {
+     "sectorfit": 25,
+     "typeAfnemer": 20,
+     "schaal": null,
+     "assortiment": 15,
+     "land": 10,
+     "inkoop": 10
+    }
+   },
+   "beoordeeldOp": "2026-12-02T14:35:00.000Z"
+  },
+  {
+   "externalId": "L-108",
+   "company": {
+    "bedrijfsnaam": "Louis Hotels",
+    "branche": "hotelketen",
+    "land": "Cyprus",
+    "typeKlant": "horeca (hotels)",
+    "omvang": "25 hotels in Cyprus en Griekenland",
+    "website": "louishotels.com",
+    "opmerking": "",
+    "bron": "cyprus-mail.com (2026)"
+   },
+   "classification": {
+    "bedrijfstype": "horeca_keten",
+    "knock_out": "nee",
+    "knock_out_reden": "",
+    "aantal_locaties": "25",
+    "aantal_klanten": "Onbekend",
+    "vlees_of_kip_genoemd": "nee",
+    "inkoopaanwijzing": "nee",
+    "inkoopaanwijzing_tekst": "",
+    "onderbouwing": "Louis Hotels is een hotelketen met 25 hotels in Cyprus en Griekenland, dus een horeca-keten. Er wordt geen vlees, gevogelte, kip of diepvries genoemd en er is geen inkoopaanwijzing, dus de fit met convenience chicken is niet af te leiden uit de gegevens.",
+    "bronnen": "cyprus-mail.com (2026); louishotels.com",
+    "zekerheid": "middel",
+    "ontbrekende_informatie": "Assortiment (vlees/kip), inkoopcontact, aantal klanten"
+   },
+   "make_result": {
+    "score": 81,
+    "label": "WARM",
+    "status": "OK",
+    "subscores": {
+     "sectorfit": 25,
+     "typeAfnemer": 15,
+     "schaal": 20,
+     "assortiment": 6,
+     "land": 10,
+     "inkoop": 5
+    }
+   },
+   "beoordeeldOp": "2026-12-02T14:35:00.000Z"
+  },
+  {
+   "externalId": "L-109",
+   "company": {
+    "bedrijfsnaam": "Alphamega Hypermarkets",
+    "branche": "supermarktketen",
+    "land": "Cyprus",
+    "typeKlant": "retail (consumenten)",
+    "omvang": "ongeveer 21 supermarkten",
+    "website": "",
+    "opmerking": "",
+    "bron": "Wikipedia (2025)"
+   },
+   "classification": {
+    "bedrijfstype": "retail_keten",
+    "knock_out": "nee",
+    "knock_out_reden": "",
+    "aantal_locaties": "21",
+    "aantal_klanten": "Onbekend",
+    "vlees_of_kip_genoemd": "nee",
+    "inkoopaanwijzing": "nee",
+    "inkoopaanwijzing_tekst": "",
+    "onderbouwing": "Alphamega Hypermarkets is een supermarktketen in Cyprus die aan consumenten verkoopt, met ongeveer 21 supermarkten. Het past qua type klant bij een voedingsketen, maar er staan geen gegevens over vlees, kip of inkoop in de lead.",
+    "bronnen": "Wikipedia (2025); website: Onbekend",
+    "zekerheid": "middel",
+    "ontbrekende_informatie": "assortiment (vlees/kip), website, inkoopcontact, aantal klanten"
+   },
+   "make_result": {
+    "score": 70,
+    "label": "TWIJFEL",
+    "status": "OK",
+    "subscores": {
+     "sectorfit": 15,
+     "typeAfnemer": 10,
+     "schaal": 20,
+     "assortiment": 10,
+     "land": 10,
+     "inkoop": 5
+    }
+   },
+   "beoordeeldOp": "2026-12-02T14:35:00.000Z"
+  },
+  {
+   "externalId": "L-110",
+   "company": {
+    "bedrijfsnaam": "Meat & More Select Ltd",
+    "branche": "vlees- en gevogeltehandel",
+    "land": "Cyprus",
+    "typeKlant": "horeca",
+    "omvang": "1 koelhuis in Larnaca",
+    "website": "",
+    "opmerking": "Gegevens uit een bedrijvengids, nog niet bij het bedrijf gecontroleerd",
+    "bron": "bestfoodimporters.com"
+   },
+   "classification": {
+    "bedrijfstype": "vleeshandel",
+    "knock_out": "nee",
+    "knock_out_reden": "",
+    "aantal_locaties": "1",
+    "aantal_klanten": "Onbekend",
+    "vlees_of_kip_genoemd": "ja",
+    "inkoopaanwijzing": "ja",
+    "inkoopaanwijzing_tekst": "vlees- en gevogeltehandel",
+    "onderbouwing": "Meat & More Select Ltd is een vlees- en gevogeltehandelaar in Cyprus met één koelhuis in Larnaca. Het type klant is horeca, maar het aantal beleverde klanten is niet genoemd en de gegevens zijn nog niet bij het bedrijf gecontroleerd.",
+    "bronnen": "bestfoodimporters.com; website: Onbekend",
+    "zekerheid": "middel",
+    "ontbrekende_informatie": "aantal klanten, website, inkoopcontact"
+   },
+   "make_result": {
+    "score": 78,
+    "label": "TWIJFEL",
+    "status": "OK",
+    "subscores": {
+     "sectorfit": 25,
+     "typeAfnemer": 15,
+     "schaal": 3,
+     "assortiment": 15,
+     "land": 10,
+     "inkoop": 10
+    }
+   },
+   "beoordeeldOp": "2026-12-02T14:35:00.000Z"
+  },
+  {
+   "externalId": "L-111",
+   "company": {
+    "bedrijfsnaam": "METRO Cash & Carry Slovensko",
+    "branche": "cash & carry-groothandel",
+    "land": "Slowakije",
+    "typeKlant": "groothandel voor horeca en ondernemers",
+    "omvang": "6 vestigingen",
+    "website": "",
+    "opmerking": "",
+    "bron": "Wikipedia / esmmagazine.com"
+   },
+   "classification": {
+    "bedrijfstype": "groothandel",
+    "knock_out": "nee",
+    "knock_out_reden": "",
+    "aantal_locaties": "6",
+    "aantal_klanten": "Onbekend",
+    "vlees_of_kip_genoemd": "nee",
+    "inkoopaanwijzing": "nee",
+    "inkoopaanwijzing_tekst": "",
+    "onderbouwing": "METRO Cash & Carry Slovensko is een cash & carry-groothandel die levert aan horeca en ondernemers in Slowakije. Het past als groothandel met 6 vestigingen, maar vlees of gevogelte wordt in de gegevens niet genoemd.",
+    "bronnen": "Wikipedia / esmmagazine.com",
+    "zekerheid": "middel",
+    "ontbrekende_informatie": "Aantal klanten, assortiment (vlees/kip), website, inkoopcontact"
+   },
+   "make_result": {
+    "score": 84,
+    "label": "WARM",
+    "status": "OK",
+    "subscores": {
+     "sectorfit": 25,
+     "typeAfnemer": 20,
+     "schaal": 14,
+     "assortiment": 10,
+     "land": 10,
+     "inkoop": 5
+    }
+   },
+   "beoordeeldOp": "2026-12-02T14:35:00.000Z"
+  },
+  {
+   "externalId": "L-112",
+   "company": {
+    "bedrijfsnaam": "Bidfood Slovakia",
+    "branche": "foodservice-distributeur",
+    "land": "Slowakije",
+    "typeKlant": "horeca en retail",
+    "omvang": "depots in Nové Mesto nad Váhom en Prešov",
+    "website": "",
+    "opmerking": "Onderdeel van Bidcorp",
+    "bron": "bidfood.cz"
+   },
+   "classification": {
+    "bedrijfstype": "groothandel",
+    "knock_out": "nee",
+    "knock_out_reden": "",
+    "aantal_locaties": "2",
+    "aantal_klanten": "Onbekend",
+    "vlees_of_kip_genoemd": "nee",
+    "inkoopaanwijzing": "nee",
+    "inkoopaanwijzing_tekst": "",
+    "onderbouwing": "Bidfood Slovakia is een foodservice-distributeur die horeca en retail beleverd vanuit depots in Nové Mesto nad Váhom en Prešov, onderdeel van Bidcorp. Er staat geen vlees, gevogelte of convenience chicken in de gegevens, dus het assortiment-match is niet vast te stellen.",
+    "bronnen": "bidfood.cz",
+    "zekerheid": "middel",
+    "ontbrekende_informatie": "Aantal klanten, assortiment (vlees/kip), website, inkoopcontact"
+   },
+   "make_result": {
+    "score": 78,
+    "label": "WARM",
+    "status": "OK",
+    "subscores": {
+     "sectorfit": 25,
+     "typeAfnemer": 20,
+     "schaal": 8,
+     "assortiment": 10,
+     "land": 10,
+     "inkoop": 5
+    }
+   },
+   "beoordeeldOp": "2026-12-02T14:35:00.000Z"
+  },
+  {
+   "externalId": "L-113",
+   "company": {
+    "bedrijfsnaam": "Labaš s.r.o.",
+    "branche": "groothandel in levensmiddelen",
+    "land": "Slowakije",
+    "typeKlant": "groothandel voor winkels",
+    "omvang": "levert aan ruim 3.500 verkooppunten; 34 eigen FRESH Plus-winkels",
+    "website": "labas.sk",
+    "opmerking": "",
+    "bron": "startitup.sk"
+   },
+   "classification": {
+    "bedrijfstype": "groothandel",
+    "knock_out": "nee",
+    "knock_out_reden": "",
+    "aantal_locaties": "34",
+    "aantal_klanten": "3500",
+    "vlees_of_kip_genoemd": "nee",
+    "inkoopaanwijzing": "nee",
+    "inkoopaanwijzing_tekst": "",
+    "onderbouwing": "Labaš s.r.o. is een groothandel in levensmiddelen die levert aan ruim 3.500 verkooppunten en daarnaast 34 eigen FRESH Plus-winkels heeft. Het type klant is groothandel voor winkels, maar er wordt geen vlees, gevogelte of convenience genoemd.",
+    "bronnen": "startitup.sk; labas.sk",
+    "zekerheid": "middel",
+    "ontbrekende_informatie": "assortiment (vlees/kip), inkoopcontact"
+   },
+   "make_result": {
+    "score": 90,
+    "label": "WARM",
+    "status": "OK",
+    "subscores": {
+     "sectorfit": 25,
+     "typeAfnemer": 20,
+     "schaal": 20,
+     "assortiment": 10,
+     "land": 10,
+     "inkoop": 5
+    }
+   },
+   "beoordeeldOp": "2026-12-02T14:35:00.000Z"
+  },
+  {
+   "externalId": "L-114",
+   "company": {
+    "bedrijfsnaam": "MILK-AGRO",
+    "branche": "groothandel en supermarktketen",
+    "land": "Slowakije",
+    "typeKlant": "retail en cash & carry-groothandel",
+    "omvang": "ruim 170 winkels en 3 groothandelsmagazijnen",
+    "website": "milkagro.sk",
+    "opmerking": "",
+    "bron": "milkagro.sk / arecenze.cz"
+   },
+   "classification": {
+    "bedrijfstype": "groothandel",
+    "knock_out": "nee",
+    "knock_out_reden": "",
+    "aantal_locaties": "173",
+    "aantal_klanten": "Onbekend",
+    "vlees_of_kip_genoemd": "nee",
+    "inkoopaanwijzing": "nee",
+    "inkoopaanwijzing_tekst": "",
+    "onderbouwing": "MILK-AGRO is een Slowaakse groothandel en supermarktketen met ruim 170 winkels en 3 groothandelsmagazijnen, die vooral retail en cash & carry-groothandel bedient. Het past in de voedingsbranche, maar de gegevens noemen geen vlees, gevogelte of convenience chicken.",
+    "bronnen": "milkagro.sk / arecenze.cz; website: milkagro.sk",
+    "zekerheid": "middel",
+    "ontbrekende_informatie": "aantal klanten, assortiment (vlees/kip), inkoopcontact, opmerking"
+   },
+   "make_result": {
+    "score": 90,
+    "label": "WARM",
+    "status": "OK",
+    "subscores": {
+     "sectorfit": 25,
+     "typeAfnemer": 20,
+     "schaal": 20,
+     "assortiment": 10,
+     "land": 10,
+     "inkoop": 5
+    }
+   },
+   "beoordeeldOp": "2026-12-02T14:35:00.000Z"
+  },
+  {
+   "externalId": "L-115",
+   "company": {
+    "bedrijfsnaam": "Makro Cash & Carry ČR",
+    "branche": "cash & carry-groothandel",
+    "land": "Tsjechië",
+    "typeKlant": "groothandel voor horeca en ondernemers",
+    "omvang": "13 vestigingen",
+    "website": "",
+    "opmerking": "",
+    "bron": "mediaguru.cz"
+   },
+   "classification": {
+    "bedrijfstype": "groothandel",
+    "knock_out": "nee",
+    "knock_out_reden": "",
+    "aantal_locaties": "13",
+    "aantal_klanten": "Onbekend",
+    "vlees_of_kip_genoemd": "nee",
+    "inkoopaanwijzing": "nee",
+    "inkoopaanwijzing_tekst": "",
+    "onderbouwing": "Het bedrijf is een cash & carry-groothandel die levert aan horeca en ondernemers, met 13 vestigingen. Er wordt in de gegevens geen vlees, gevogelte of convenience chicken genoemd.",
+    "bronnen": "mediaguru.cz",
+    "zekerheid": "middel",
+    "ontbrekende_informatie": "aantal klanten, assortiment (vlees/kip), website, inkoopcontact"
+   },
+   "make_result": {
+    "score": 84,
+    "label": "WARM",
+    "status": "OK",
+    "subscores": {
+     "sectorfit": 25,
+     "typeAfnemer": 20,
+     "schaal": 14,
+     "assortiment": 10,
+     "land": 10,
+     "inkoop": 5
+    }
+   },
+   "beoordeeldOp": "2026-12-02T14:35:00.000Z"
+  },
+  {
+   "externalId": "L-116",
+   "company": {
+    "bedrijfsnaam": "Bidfood Czech Republic",
+    "branche": "foodservice-distributeur",
+    "land": "Tsjechië",
+    "typeKlant": "ruim 24.000 horecaklanten en bijna 12.000 winkels",
+    "omvang": "7 distributiedepots in Tsjechië",
+    "website": "bidfood.cz",
+    "opmerking": "Onderdeel van Bidcorp",
+    "bron": "bidfood.cz"
+   },
+   "classification": {
+    "bedrijfstype": "groothandel",
+    "knock_out": "nee",
+    "knock_out_reden": "",
+    "aantal_locaties": "7",
+    "aantal_klanten": "36000",
+    "vlees_of_kip_genoemd": "nee",
+    "inkoopaanwijzing": "nee",
+    "inkoopaanwijzing_tekst": "",
+    "onderbouwing": "Bidfood Czech Republic is een foodservice-distributeur in Tsjechië die levert aan ruim 24.000 horecaklanten en bijna 12.000 winkels, met 7 distributiedepots. Vlees, gevogelte of convenience wordt in de gegevens niet genoemd, dus de match is niet vastgesteld.",
+    "bronnen": "bidfood.cz",
+    "zekerheid": "middel",
+    "ontbrekende_informatie": "assortiment (vlees/kip), inkoopcontact"
+   },
+   "make_result": {
+    "score": 90,
+    "label": "WARM",
+    "status": "OK",
+    "subscores": {
+     "sectorfit": 25,
+     "typeAfnemer": 20,
+     "schaal": 20,
+     "assortiment": 10,
+     "land": 10,
+     "inkoop": 5
+    }
+   },
+   "beoordeeldOp": "2026-12-02T14:35:00.000Z"
+  },
+  {
+   "externalId": "L-117",
+   "company": {
+    "bedrijfsnaam": "Ambiente",
+    "branche": "restaurantgroep",
+    "land": "Tsjechië",
+    "typeKlant": "horeca",
+    "omvang": "ruim 35 restaurants, o.a. Lokál en Café Savoy",
+    "website": "ambi.cz",
+    "opmerking": "",
+    "bron": "e15.cz / seznamzpravy.cz"
+   },
+   "classification": {
+    "bedrijfstype": "horeca_keten",
+    "knock_out": "nee",
+    "knock_out_reden": "",
+    "aantal_locaties": "35",
+    "aantal_klanten": "Onbekend",
+    "vlees_of_kip_genoemd": "nee",
+    "inkoopaanwijzing": "nee",
+    "inkoopaanwijzing_tekst": "",
+    "onderbouwing": "Ambiente is een restaurantgroep met ruim 35 restaurants, waaronder Lokál en Café Savoy, dus een horecaketen. Het past qua type klant bij de doelgroep, maar er is geen vermelding van vlees, kip of inkoop.",
+    "bronnen": "e15.cz / seznamzpravy.cz; website: ambi.cz",
+    "zekerheid": "middel",
+    "ontbrekende_informatie": "aantal klanten, assortiment (vlees/kip), inkoopcontact"
+   },
+   "make_result": {
+    "score": 81,
+    "label": "WARM",
+    "status": "OK",
+    "subscores": {
+     "sectorfit": 25,
+     "typeAfnemer": 15,
+     "schaal": 20,
+     "assortiment": 6,
+     "land": 10,
+     "inkoop": 5
+    }
+   },
+   "beoordeeldOp": "2026-12-02T14:35:00.000Z"
+  },
+  {
+   "externalId": "L-118",
+   "company": {
+    "bedrijfsnaam": "Bageterie Boulevard",
+    "branche": "fastfoodketen",
+    "land": "Tsjechië",
+    "typeKlant": "horeca (fastfood)",
+    "omvang": "ongeveer 74 restaurants",
+    "website": "bb.cz",
+    "opmerking": "",
+    "bron": "Wikipedia (2026)"
+   },
+   "classification": {
+    "bedrijfstype": "horeca_keten",
+    "knock_out": "nee",
+    "knock_out_reden": "",
+    "aantal_locaties": "74",
+    "aantal_klanten": "Onbekend",
+    "vlees_of_kip_genoemd": "nee",
+    "inkoopaanwijzing": "nee",
+    "inkoopaanwijzing_tekst": "",
+    "onderbouwing": "Bageterie Boulevard is volgens de gegevens een fastfoodketen met ongeveer 74 restaurants in Tsjechië. Het past als horeca-keten, maar de gegevens noemen geen vlees, kip of inkoopcontact.",
+    "bronnen": "Wikipedia (2026); bb.cz",
+    "zekerheid": "middel",
+    "ontbrekende_informatie": "assortiment (vlees/kip), inkoopcontact, aantal klanten"
+   },
+   "make_result": {
+    "score": 81,
+    "label": "WARM",
+    "status": "OK",
+    "subscores": {
+     "sectorfit": 25,
+     "typeAfnemer": 15,
+     "schaal": 20,
+     "assortiment": 6,
+     "land": 10,
+     "inkoop": 5
+    }
+   },
+   "beoordeeldOp": "2026-12-02T14:35:00.000Z"
+  },
+  {
+   "externalId": "L-119",
+   "company": {
+    "bedrijfsnaam": "TETA drogerie",
+    "branche": "drogisterijketen",
+    "land": "Tsjechië",
+    "typeKlant": "retail (consumenten)",
+    "omvang": "ongeveer 800 winkels (eigen en franchise)",
+    "website": "",
+    "opmerking": "",
+    "bron": "mediaguru.cz"
+   },
+   "classification": {
+    "bedrijfstype": "nonfood_klein_voedingsschap",
+    "knock_out": "ja",
+    "knock_out_reden": "Drogisterijketen waar voeding geen kernactiviteit is en geen vlees of gevogelte wordt ingekocht of verkocht.",
+    "aantal_locaties": "800",
+    "aantal_klanten": "Onbekend",
+    "vlees_of_kip_genoemd": "nee",
+    "inkoopaanwijzing": "nee",
+    "inkoopaanwijzing_tekst": "",
+    "onderbouwing": "TETA drogerie is een drogisterijketen met ongeveer 800 winkels (eigen en franchise) die zich richt op consumenten. Voeding is hier geen kernactiviteit en er is geen aanwijzing voor vlees- of kipinkoop.",
+    "bronnen": "mediaguru.cz",
+    "zekerheid": "hoog",
+    "ontbrekende_informatie": "Website, inkoopcontact en assortiment (vlees/kip) ontbreken; aantal klanten ontbreekt."
+   },
+   "make_result": {
+    "score": 0,
+    "label": "KOUD",
+    "status": "OK",
+    "subscores": {
+     "sectorfit": 5,
+     "typeAfnemer": 0,
+     "schaal": 20,
+     "assortiment": 0,
+     "land": 10,
+     "inkoop": 0
+    }
+   },
+   "beoordeeldOp": "2026-12-02T14:35:00.000Z"
+  },
+  {
+   "externalId": "L-120",
+   "company": {
+    "bedrijfsnaam": "Sportisimo",
+    "branche": "sportwinkelketen",
+    "land": "Tsjechië",
+    "typeKlant": "retail (consumenten)",
+    "omvang": "ruim 200 winkels in Europa",
+    "website": "sportisimo.com",
+    "opmerking": "",
+    "bron": "mediaguru.cz"
+   },
+   "classification": {
+    "bedrijfstype": "nonfood",
+    "knock_out": "ja",
+    "knock_out_reden": "Sportisimo is een sportwinkelketen en heeft geen voeding als kernactiviteit; er is geen vlees of gevogelte-inkoop of -verkoop genoemd.",
+    "aantal_locaties": "200",
+    "aantal_klanten": "Onbekend",
+    "vlees_of_kip_genoemd": "nee",
+    "inkoopaanwijzing": "nee",
+    "inkoopaanwijzing_tekst": "",
+    "onderbouwing": "Sportisimo is een sportwinkelketen met ruim 200 winkels in Europa, gericht op consumenten. Het bedrijf valt buiten het voedingssegment en er is geen link met vlees of gevogelte.",
+    "bronnen": "mediaguru.cz; sportisimo.com",
+    "zekerheid": "hoog",
+    "ontbrekende_informatie": "Aantal klanten, assortiment (vlees/kip) en inkoopcontact. De omvang is alleen als 'ruim 200 winkels' opgegeven, dus het exacte aantal is niet vastgesteld."
+   },
+   "make_result": {
+    "score": 0,
+    "label": "KOUD",
+    "status": "OK",
+    "subscores": {
+     "sectorfit": 0,
+     "typeAfnemer": 0,
+     "schaal": 20,
+     "assortiment": 0,
+     "land": 10,
+     "inkoop": 0
+    }
+   },
+   "beoordeeldOp": "2026-12-02T14:35:00.000Z"
+  }
+ ]
+}

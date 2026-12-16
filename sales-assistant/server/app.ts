@@ -1,6 +1,8 @@
 import express from 'express';
 import type { Request, Response } from 'express';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import { aiModelLabel, claudeConfigured, claudeVia, makeConfigured, type AppConfig } from './config';
 import { Store, newId, now } from './store';
 import { authRouter, requireAuth, requireAppHeader } from './auth';
@@ -367,6 +369,28 @@ export function createApp(cfg: AppConfig, store: Store, opts: { catalog?: Catalo
       created.push(lead.id);
     }
     res.json({ batchId: batch, created: created.length, createdIds: created, skipped, summary: v.summary });
+  });
+
+  /** De 20 leads uit de Make-run van 2 december 2026, met de beoordeling die Make toen gaf. */
+  api.post('/import/make-run', (req, res) => {
+    const o = uid(req);
+    let data: { leads: { externalId: string; company: Partial<CompanyFields>; classification: unknown; make_result: any; beoordeeldOp: string }[] };
+    try { data = JSON.parse(fs.readFileSync(path.resolve(process.env.MAKE_RUN_FILE || 'server/config/make-run-2026-12-02.json'), 'utf8')); }
+    catch { return res.status(500).json({ error: 'Het bestand met de Make-resultaten is niet gevonden.' }); }
+    const batch = newId();
+    const created: string[] = [];
+    const skipped: { bedrijfsnaam: string; reden: string }[] = [];
+    for (const row of data.leads) {
+      const company = sanitizeCompany(row.company);
+      const dup = findDuplicate(o, company);
+      if (dup) { skipped.push({ bedrijfsnaam: company.bedrijfsnaam, reden: 'Staat al in je leads.' }); continue; }
+      const lead = createLead(o, company, { ...EMPTY_CRM }, { importBatchId: batch, externalId: str(row.externalId, 60), herkomst: fillHerkomst(company, EMPTY_CRM, 'import') });
+      log(o, lead.id, 'import', 'Geïmporteerd uit de leadbeoordelaar in Make (run van 2 december 2026).');
+      const fresh = store.get<Lead>('leads', o, lead.id)!;
+      assessments.recordMakeRun(fresh, { classification: row.classification, make_result: row.make_result }, row.beoordeeldOp);
+      created.push(lead.id);
+    }
+    res.json({ batchId: batch, created: created.length, createdIds: created, skipped });
   });
 
   // ---------- beoordeling ----------

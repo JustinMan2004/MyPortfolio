@@ -161,6 +161,25 @@ export class AssessmentService {
     return true;
   }
 
+  /**
+   * Legt een beoordeling vast die Make eerder al heeft uitgevoerd (bijv. de run van de leadbeoordelaar
+   * op 2 december 2026). Er gaat niets naar Make of Claude: het opgeslagen antwoord van Make wordt via
+   * dezelfde verwerking gehaald als een live antwoord, inclusief de nacontrole met de vaste regels.
+   */
+  recordMakeRun(lead: Lead, r: { classification: unknown; make_result: any }, at: string): Assessment | undefined {
+    const p = buildAiPayload('leadbeoordeling', lead.company, true);
+    const requestId = newId();
+    const a: Assessment = {
+      id: newId(), ownerId: lead.ownerId, leadId: lead.id, requestId, itemRef: crypto.randomBytes(8).toString('hex'), inputHash: inputHash(p.payload),
+      mode: 'make', sentPayload: p.payload, status: 'in_behandeling', error: '', classification: null,
+      result: null, makeResult: null, createdAt: at, completedAt: null, review: null,
+    };
+    this.store.insert('assessments', a);
+    this.store.update<Lead>('leads', lead.ownerId, lead.id, { latestAssessmentId: a.id });
+    this.complete(requestId, a.itemRef, r);
+    return this.store.update<Assessment>('assessments', lead.ownerId, a.id, { completedAt: at });
+  }
+
   fail(a: Assessment, error: string) {
     if (a.status !== 'in_behandeling') return;
     this.store.update<Assessment>('assessments', a.ownerId, a.id, { status: 'mislukt', error, completedAt: now() });
