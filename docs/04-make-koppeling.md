@@ -42,6 +42,28 @@
 
 **Het veld `opmerking`** bevat ook de bedrijfsomschrijving, het assortiment en de verkoopkanalen, elk met een label ervoor. Zo hoeft de prompt niet te veranderen.
 
+## Stand van zaken (16-12-2026)
+
+Met jouw toestemming is de kopie in Make **aangemaakt** door Claude Code (via de Make-koppeling). Stap 1 t/m 6 hieronder zijn daarmee gedaan. Het originele scenario (ID 10275528) is **niet aangepast**.
+
+- **Naam:** "Leadbeoordelaar v3 webhook (sprint 7) - kopie, origineel ongewijzigd" (scenario-ID 10359948).
+- **Status:** staat **uit** en is **nooit gedraaid**.
+- **Opbouw:**
+  1. Custom webhook.
+  2. Claude-module, met **dezelfde prompt, hetzelfde model en dezelfde max tokens** als v2.1. Alleen het blok `LEAD` wijst nu naar `1.lead.*`.
+  3. Parse JSON, met dezelfde datastructuur.
+  4. Router:
+     - **JSON compleet:** de vijf rekenmodules, met de formules van v2.1 letterlijk overgenomen. Alleen de modulenummers zijn aangepast, en `land` is aangepast zoals in stap 5. Daarna *Transform to JSON* en een *Webhook response* met de body uit stap 6.
+     - **JSON onvolledig:** een *Webhook response* zonder `make_result`. De app zet de lead dan op CONTROLEREN.
+  5. Foutroutes: bij een fout in Claude, Parse JSON of de rekenregels volgt een *Webhook response* met `error`, daarna *Ignore*.
+
+**Wat jij nog moet doen:**
+- **Stap 2.3:** de API-sleutel op de webhook zetten. Dat doe je zelf in Make.
+- **Stap 7:** `.env` invullen.
+- **Stap 8:** de eerste test.
+
+Het webhookadres staat in Make bij de eerste module. Het staat bewust niet in deze openbare repository.
+
 ## Stappen in Make (door jou uit te voeren, of door mij na jouw toestemming)
 
 ### Stap 1 – Kopie maken
