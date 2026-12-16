@@ -30,12 +30,39 @@ export class Store {
   private file: string | null;
   private timer: NodeJS.Timeout | null = null;
 
-  constructor(dataDir: string | null) {
+  private key: Buffer | null;
+
+  /** @param encryptionKey optioneel: versleutelt het gegevensbestand met AES-256-GCM (sleutel afgeleid met scrypt). */
+  constructor(dataDir: string | null, encryptionKey = '') {
     this.file = dataDir ? path.join(dataDir, 'sales-assistant.json') : null;
+    this.key = encryptionKey ? crypto.scryptSync(encryptionKey, 'jz-sales-assistant-v1', 32) : null;
     this.db = { version: 1, leads: [], assessments: [], preparations: [], activities: [], followUps: [], settings: {} };
     if (this.file && fs.existsSync(this.file)) {
-      this.db = { ...this.db, ...JSON.parse(fs.readFileSync(this.file, 'utf8')) };
+      this.db = { ...this.db, ...this.decode(fs.readFileSync(this.file, 'utf8')) };
     }
+  }
+
+  private encode(db: Db): string {
+    const plain = JSON.stringify(db);
+    if (!this.key) return plain;
+    const iv = crypto.randomBytes(12);
+    const c = crypto.createCipheriv('aes-256-gcm', this.key, iv);
+    const data = Buffer.concat([c.update(plain, 'utf8'), c.final()]);
+    return JSON.stringify({ enc: 'aes-256-gcm', iv: iv.toString('base64'), tag: c.getAuthTag().toString('base64'), data: data.toString('base64') });
+  }
+
+  private decode(raw: string): Db {
+    const j = JSON.parse(raw);
+    if (j && j.enc === 'aes-256-gcm') {
+      if (!this.key) throw new Error('Het gegevensbestand is versleuteld: stel DATA_ENCRYPTION_KEY in.');
+      try {
+        const d = crypto.createDecipheriv('aes-256-gcm', this.key, Buffer.from(j.iv, 'base64'));
+        d.setAuthTag(Buffer.from(j.tag, 'base64'));
+        return JSON.parse(Buffer.concat([d.update(Buffer.from(j.data, 'base64')), d.final()]).toString('utf8'));
+      } catch { throw new Error('Het gegevensbestand kan niet worden ontsleuteld: verkeerde DATA_ENCRYPTION_KEY of beschadigd bestand.'); }
+    }
+    if (this.key) console.warn('Let op: onversleuteld gegevensbestand gevonden; het wordt bij de volgende wijziging versleuteld opgeslagen.');
+    return j;
   }
 
   private persist() {
@@ -49,7 +76,7 @@ export class Store {
     if (this.timer) { clearTimeout(this.timer); this.timer = null; }
     fs.mkdirSync(path.dirname(this.file), { recursive: true });
     const tmp = this.file + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify(this.db), { mode: 0o600 });
+    fs.writeFileSync(tmp, this.encode(this.db), { mode: 0o600 });
     fs.renameSync(tmp, this.file);
   }
 

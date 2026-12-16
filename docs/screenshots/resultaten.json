@@ -1,10 +1,9 @@
 {
-  "datum": "2026-12-16T14:05:39.547Z",
+  "datum": "2026-12-16T14:18:12.256Z",
   "results": [
     {
       "stap": "Lege toestand dashboard zichtbaar (bij nieuwe gebruiker)",
-      "ok": true,
-      "info": "er waren al gegevens"
+      "ok": true
     },
     {
       "stap": "Demobanner zichtbaar",
@@ -56,6 +55,15 @@
     {
       "stap": "Import: dubbelen en fouten herkend",
       "ok": true
+    },
+    {
+      "stap": "Import: niets importeerbaar als alle regels al bestaan (knop uitgeschakeld, geen dubbelen zonder keuze)",
+      "ok": true
+    },
+    {
+      "stap": "Import Excel (.xlsx) wordt gelezen en kolommen automatisch gekoppeld",
+      "ok": true,
+      "info": "24 regels gevonden"
     },
     {
       "stap": "Privacylead: CRM leeg, verstuurde opmerking zonder telefoonnummer",

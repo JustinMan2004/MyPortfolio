@@ -7,7 +7,7 @@ import { createApp } from './app';
 
 async function main() {
   const cfg = loadConfig();
-  const store = new Store(cfg.dataDir);
+  const store = new Store(cfg.dataDir, cfg.dataEncryptionKey);
   const { app } = createApp(cfg, store);
 
   if (!cfg.production) {

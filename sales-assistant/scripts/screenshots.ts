@@ -125,6 +125,12 @@ async function main() {
   await shot('12-import-controle');
   const ctl = await page.locator('main').innerText();
   check('Import: dubbelen en fouten herkend', /Mogelijk dubbel/.test(ctl) && /Bedrijfsnaam ontbreekt/.test(ctl));
+  check('Import: niets importeerbaar als alle regels al bestaan (knop uitgeschakeld, geen dubbelen zonder keuze)', await page.getByRole('button', { name: /0 lead\(s\) importeren/ }).isDisabled());
+  await page.goto(BASE + '/#/import'); await page.reload();
+  await page.setInputFiles('#file', path.resolve('..', 'demo', 'voorbeeldleads.xlsx'));
+  await page.getByText('Kolommen koppelen –').waitFor();
+  const xl = await page.locator('main').innerText();
+  check('Import Excel (.xlsx) wordt gelezen en kolommen automatisch gekoppeld', /24 regels gevonden/.test(xl), xl.match(/\d+ regels gevonden/)?.[0]);
 
   // vervolgacties, instellingen, help
   await page.goto(BASE + '/#/vervolgacties');
