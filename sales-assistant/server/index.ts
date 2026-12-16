@@ -2,7 +2,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import express from 'express';
 import crypto from 'node:crypto';
-import { claudeConfigured, loadConfig, makeConfigured, type AppConfig } from './config';
+import { aiModelLabel, claudeConfigured, loadConfig, makeConfigured, type AppConfig } from './config';
 import { Store } from './store';
 import { createApp } from './app';
 
@@ -45,7 +45,7 @@ async function main() {
 
   app.listen(cfg.port, () => {
     console.log(`Jan Zandbergen | Sales Assistant draait op http://localhost:${cfg.port}`);
-    console.log(`Inloggen: ${cfg.authMode} · Leadbeoordeling (Make): ${makeConfigured(cfg) ? 'gekoppeld' : 'NIET ingesteld'} · Claude (opzoeken en gespreksvoorbereiding): ${claudeConfigured(cfg) ? 'gekoppeld, model ' + cfg.anthropicModel : 'NIET ingesteld'}`);
+    console.log(`Inloggen: ${cfg.authMode} · Leadbeoordeling (Make): ${makeConfigured(cfg) ? 'gekoppeld' : 'NIET ingesteld'} · Claude (opzoeken en gespreksvoorbereiding): ${claudeConfigured(cfg) ? 'gekoppeld, model ' + aiModelLabel(cfg) : 'NIET ingesteld'}`);
   });
 }
 

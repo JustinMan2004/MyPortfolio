@@ -3,8 +3,9 @@
  * Gebruikt voor: (1) openbare bedrijfsinformatie opzoeken, (2) gespreksvoorbereiding.
  * De leadclassificatie zelf gebeurt NIET hier, maar in het Make-scenario (oorspronkelijke leadbeoordelaar).
  */
+import crypto from 'node:crypto';
 import Anthropic from '@anthropic-ai/sdk';
-import type { AppConfig } from './config';
+import { claudeVia, type AppConfig } from './config';
 
 export class ClaudeNotConfigured extends Error {}
 
@@ -24,6 +25,10 @@ function client(cfg: AppConfig): Anthropic {
  * Handelt `pause_turn` af (maximaal 5 keer hervatten) en weigert bij een `refusal`.
  */
 export async function askClaude(cfg: AppConfig, opts: { system: string; prompt: string; web?: boolean; maxSearches?: number; effort?: 'low' | 'medium' | 'high' }): Promise<ClaudeAnswer> {
+  if (claudeVia(cfg) === 'make') {
+    if (opts.web) throw new Error('Webzoeken is niet beschikbaar via Make.');
+    return askViaMake(cfg, opts.system, opts.prompt);
+  }
   const c = client(cfg);
   const tools: Anthropic.Beta.Messages.BetaToolUnion[] = opts.web
     ? [
@@ -63,6 +68,31 @@ export async function askClaude(cfg: AppConfig, opts: { system: string; prompt: 
   if (msg.stop_reason === 'max_tokens') throw new Error('Het antwoord van Claude was te lang en is afgebroken.');
   const text = msg.content.filter((b): b is Anthropic.Beta.Messages.BetaTextBlock => b.type === 'text').map((b) => b.text).join('');
   return { text, searchedUrls: [...searchedUrls], model: msg.model };
+}
+
+/**
+ * Zonder eigen Anthropic-sleutel: dezelfde opdracht via de AI-route van het Make-scenario.
+ * Make gebruikt daar zijn ingebouwde Claude-module (kosten via het Make-account). Geen webzoekfunctie.
+ */
+export async function askViaMake(cfg: AppConfig, system: string, prompt: string): Promise<ClaudeAnswer> {
+  if (!cfg.makeWebhookUrl || !cfg.makeWebhookSecret) throw new ClaudeNotConfigured('Make-koppeling is niet ingesteld.');
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), cfg.makeTimeoutSeconds * 1000);
+  try {
+    const r = await fetch(cfg.makeWebhookUrl, {
+      method: 'POST', signal: ctrl.signal,
+      headers: { 'content-type': 'application/json', 'x-make-apikey': cfg.makeWebhookSecret },
+      body: JSON.stringify({ task: 'ai', requestId: crypto.randomUUID(), system, prompt }),
+    });
+    const text = await r.text();
+    if (!r.ok) throw new Error(r.status === 401 ? 'Make weigerde het verzoek (API-sleutel klopt niet)' : `Make antwoordde met status ${r.status}`);
+    if (!text.trim() || text.trim() === 'Accepted') throw new Error('Make gaf geen antwoord terug. Staat het scenario aan en heeft het de AI-route?');
+    if ((r.headers.get('x-stop-reason') || '').toLowerCase() === 'max_tokens') throw new Error('Het antwoord van Claude was te lang en is afgebroken.');
+    return { text, searchedUrls: [], model: 'Claude via Make' };
+  } catch (e: any) {
+    if (e?.name === 'AbortError') throw new Error(`Make reageerde niet binnen ${cfg.makeTimeoutSeconds} seconden.`);
+    throw e;
+  } finally { clearTimeout(t); }
 }
 
 /** Haalt het (laatste) JSON-object uit een tekstantwoord. */

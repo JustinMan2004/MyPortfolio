@@ -47,7 +47,7 @@ Alle instellingen staan in `.env`; zie `.env.example` voor een korte uitleg per 
 | `AUTH_MODE` | `development` (alleen lokaal) of `supabase` |
 | `SESSION_SECRET`, `DATA_ENCRYPTION_KEY` | Lange willekeurige waarden; verplicht in productie |
 | `MAKE_WEBHOOK_URL`, `MAKE_WEBHOOK_SECRET` | Webhookkopie van de leadbeoordelaar; leeg = niet gekoppeld |
-| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | Claude voor opzoeken en gespreksvoorbereiding; leeg = niet gekoppeld (standaardmodel `claude-opus-5-5`) |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | Claude voor opzoeken en gespreksvoorbereiding (standaardmodel `claude-opus-5-5`). Leeg = via de AI-route van het Make-scenario, als Make is ingesteld (`MAKE_AI=false` zet dat uit) |
 | `PRACTICE_CASE_NOTICE` | Melding "praktijkcase" bovenaan (standaard aan) |
 | `RETENTION_DAYS` | Bewaartermijn voor voorbereidingen en AI-invoer |
 | `CATALOG_FILE` | Pad naar de lokale productcatalogus. Staat niet in git; zie `server/config/catalogus.example.json` |
@@ -60,6 +60,8 @@ Zie `../docs/04-make-koppeling.md` (stap voor stap). Kort gezegd: maak een kopie
 
 ## AI koppelen
 Zet `ANTHROPIC_API_KEY` in `.env` (maak een sleutel aan in de Anthropic Console; zet hem nooit in de chat of in git). Daarmee werken *Openbare informatie opzoeken* (Claude met webzoekfunctie; alleen bedrijfsnaam, website en land worden verstuurd) en de *Gespreksvoorbereiding*. De sleutel komt nooit in de browser. Elke aanroep kost tokens op jouw account.
+
+**Zonder Anthropic-sleutel:** laat `ANTHROPIC_API_KEY` leeg. Dan lopen opzoeken en gespreksvoorbereiding via de AI-route van het Make-scenario (Claude ingebouwd in Make; zie `docs/04-make-koppeling.md`). De app leest dan zelf de website van het bedrijf, want Make kan niet op internet zoeken.
 
 ## Bedrijven toevoegen
 - **Op naam of website:** Leads → *Bedrijf toevoegen*. Met Claude-koppeling zoekt de app openbare informatie op; bij meerdere bedrijven met dezelfde naam kies je het juiste. Je controleert alles vóór het opslaan.

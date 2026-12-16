@@ -14,11 +14,25 @@ export type FakeMakeMode = 'sync' | 'accept' | 'error' | 'mismatch' | 'badjson';
 
 /** Bootst het webhook-scenario na: classificatie (nep) + dezelfde vaste regels + Webhook response. */
 export async function startFakeMake() {
-  const state = { mode: 'sync' as FakeMakeMode, received: [] as { headers: http.IncomingHttpHeaders; body: any }[] };
+  const state = { mode: 'sync' as FakeMakeMode, received: [] as { headers: http.IncomingHttpHeaders; body: any }[], guessWebsite: '' };
   const srv = http.createServer(async (req, res) => {
     const body = JSON.parse(await readBody(req));
     state.received.push({ headers: req.headers, body });
     if (state.mode === 'error') { res.statusCode = 500; return res.end('fout'); }
+    if (body.task === 'ai') {
+      // AI-route: Claude (nep) geeft platte tekst terug, net als de module "Webhook response" in Make.
+      res.setHeader('content-type', 'text/plain; charset=utf-8');
+      const prompt = String(body.prompt);
+      if (/webadres van de officiële website/.test(prompt)) return res.end(JSON.stringify({ website: state.guessWebsite, toelichting: '' }));
+      const r = defaultClaudeReply({ messages: [{ role: 'user', content: prompt }] });
+      const page = /<<<PAGINA (\S+)/.exec(prompt)?.[1];
+      if (page && /"status":"gevonden"/.test(r.text)) {
+        const j = JSON.parse(r.text.slice(r.text.indexOf('{')));
+        j.bronnen = [page];
+        return res.end(JSON.stringify(j));
+      }
+      return res.end(r.text);
+    }
     if (state.mode === 'accept') return res.end('Accepted');
     const lead = body.lead;
     if (state.mode === 'badjson') { res.setHeader('content-type', 'application/json'); return res.end(JSON.stringify({ id: lead.id, classification: 'geen json' })); }
@@ -31,6 +45,20 @@ export async function startFakeMake() {
     res.end(JSON.stringify({ id: lead.id, classification: JSON.stringify(cl), make_result }));
   });
   const url = (await listen(srv)) + '/hook';
+  return { url, state, close: () => new Promise((r) => srv.close(r)) };
+}
+
+/** Nep-bedrijfswebsite: homepage met links naar een over-ons-pagina en een irrelevante pagina. */
+export async function startFakeWebsite() {
+  const state = { hits: [] as string[] };
+  const srv = http.createServer((req, res) => {
+    state.hits.push(req.url ?? '');
+    res.setHeader('content-type', 'text/html; charset=utf-8');
+    if (req.url === '/') return res.end('<html><head><title>Testbedrijf Groothandel</title><script>var x=1;</script></head><body><h1>Testbedrijf</h1><p>Foodservice-groothandel met 6 vestigingen.</p><a href="/over-ons">Over ons</a><a href="/vacatures/kok">Vacature</a><a href="https://elders.example/over">Extern</a></body></html>');
+    if (req.url === '/over-ons') return res.end('<html><body><p>' + 'Wij leveren vers vlees, gevogelte en diepvries aan 2.400 horecaklanten in Nederland. '.repeat(5) + '</p></body></html>');
+    res.statusCode = 404; res.end('niet gevonden');
+  });
+  const url = await listen(srv);
   return { url, state, close: () => new Promise((r) => srv.close(r)) };
 }
 

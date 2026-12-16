@@ -57,6 +57,14 @@ Met jouw toestemming is de kopie in Make **aangemaakt** door Claude Code (via de
      - **JSON onvolledig:** een *Webhook response* zonder `make_result`. De app zet de lead dan op CONTROLEREN.
   5. Foutroutes: bij een fout in Claude, Parse JSON of de rekenregels volgt een *Webhook response* met `error`, daarna *Ignore*.
 
+**Update (zelfde dag): AI-route voor de app.** Na de kopie is er een router toegevoegd direct na de webhook:
+- **Route 1 – Leadbeoordeling** (filter: `lead.id` bestaat): de keten hierboven, ongewijzigd.
+- **Route 2 – AI-hulp voor de app** (filter: `task` = `ai`): één Claude-module (Claude Haiku 5.5, ingebouwd in Make, max 8000 tokens) met als prompt `system` + `prompt` uit het verzoek, en een *Webhook response* met de tekst van Claude.
+
+Hiermee werken **bedrijfsinformatie opzoeken** en **gespreksvoorbereiding** ook zonder eigen Anthropic-sleutel (`ANTHROPIC_API_KEY` leeg). Omdat de Claude-module in Make niet op internet kan zoeken, leest de app zelf de homepage en maximaal 3 relevante subpagina's van de bedrijfswebsite en stuurt die tekst mee. Zonder website vraagt de app Claude eerst om het webadres en gebruikt dat alleen als de site bereikbaar is; de gebruiker moet het resultaat dan extra controleren. Kosten: Make-operaties en Make-AI-tegoed per opdracht.
+
+Gekozen model in route 2: **Claude Haiku 5.5**, omdat dat het enige Claude-model is dat Make niet als "Paid plans only" markeert, en omdat het oorspronkelijke scenario ook Haiku 5.5 gebruikt. Is je Make-abonnement betaald, dan kun je in de module een zwaarder model kiezen.
+
 **Wat jij nog moet doen:**
 - **Stap 2.3:** de API-sleutel op de webhook zetten. Dat doe je zelf in Make.
 - **Stap 7:** `.env` invullen.

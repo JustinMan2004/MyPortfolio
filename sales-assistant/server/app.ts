@@ -1,7 +1,7 @@
 import express from 'express';
 import type { Request, Response } from 'express';
 import crypto from 'node:crypto';
-import { claudeConfigured, makeConfigured, type AppConfig } from './config';
+import { aiModelLabel, claudeConfigured, claudeVia, makeConfigured, type AppConfig } from './config';
 import { Store, newId, now } from './store';
 import { authRouter, requireAuth, requireAppHeader } from './auth';
 import { AssessmentService, MakeNotConfigured } from './assessment';
@@ -44,7 +44,7 @@ export function createApp(cfg: AppConfig, store: Store, opts: { catalog?: Catalo
   const settingsOf = (uid: string) => store.settings(uid, { retentionDays: cfg.retentionDays });
 
   const publicConfig = (uid?: string): PublicConfig => ({
-    authMode: cfg.authMode, makeConfigured: makeConfigured(cfg), claudeConfigured: claudeConfigured(cfg), claudeModel: cfg.anthropicModel,
+    authMode: cfg.authMode, makeConfigured: makeConfigured(cfg), claudeConfigured: claudeConfigured(cfg), claudeModel: aiModelLabel(cfg), claudeVia: claudeVia(cfg),
     catalogItems: catalog.length, retentionDays: uid ? settingsOf(uid).retentionDays : cfg.retentionDays, practiceCaseNotice: cfg.practiceCaseNotice,
   });
 
@@ -189,7 +189,7 @@ export function createApp(cfg: AppConfig, store: Store, opts: { catalog?: Catalo
     const l0 = store.get<Lead>('leads', ownerId, leadId);
     if (!l0) return null;
     const l = normalizeLead(l0);
-    const bezig: ResearchInfo = { status: 'bezig', at: now(), model: cfg.anthropicModel, zekerheid: '', bronnen: [], ontbrekend: [], kandidaten: [], toelichting: '', error: '' };
+    const bezig: ResearchInfo = { status: 'bezig', at: now(), model: aiModelLabel(cfg), zekerheid: '', bronnen: [], ontbrekend: [], kandidaten: [], toelichting: '', error: '' };
     store.update<Lead>('leads', ownerId, leadId, { research: bezig });
     try {
       const outcome = await researchCompany(cfg, { naam: override?.naam || l.company.bedrijfsnaam, website: override?.website ?? l.company.website, land: override?.land ?? l.company.land, plaats: l.company.plaats });
@@ -241,7 +241,7 @@ export function createApp(cfg: AppConfig, store: Store, opts: { catalog?: Catalo
     const o = uid(req);
     const ids: string[] = (Array.isArray(req.body?.leadIds) ? req.body.leadIds : []).map(String).slice(0, 100);
     const todo = ids.filter((id) => { const l = store.get<Lead>('leads', o, id); return l && l.research?.status !== 'bezig'; });
-    for (const id of todo) store.update<Lead>('leads', o, id, { research: { status: 'bezig', at: now(), model: cfg.anthropicModel, zekerheid: '', bronnen: [], ontbrekend: [], kandidaten: [], toelichting: 'In de wachtrij…', error: '' } });
+    for (const id of todo) store.update<Lead>('leads', o, id, { research: { status: 'bezig', at: now(), model: aiModelLabel(cfg), zekerheid: '', bronnen: [], ontbrekend: [], kandidaten: [], toelichting: 'In de wachtrij…', error: '' } });
     const queue = [...todo];
     const worker = async () => { for (let id = queue.shift(); id; id = queue.shift()) { try { await researchExisting(o, id); } catch { /* status staat op mislukt */ } } };
     void Promise.all([worker(), worker()]);
@@ -323,7 +323,7 @@ export function createApp(cfg: AppConfig, store: Store, opts: { catalog?: Catalo
       purpose, payload: p.payload, findings: p.findings, redactions: p.redactions, allowed: p.allowed,
       context: purpose === 'gespreksvoorbereiding' ? assessmentContext(a?.result ?? null, a?.classification ?? null) : null,
       neverSent: ['Contactpersoon', 'Functie', 'E-mail', 'Telefoon', 'Interne notities', 'Contactmomenten', 'Vervolgacties'],
-      destination: purpose === 'leadbeoordeling' ? 'Make.com (oorspronkelijke leadbeoordelaar) → Claude (Anthropic)' : `Claude (Anthropic, model ${cfg.anthropicModel})`,
+      destination: purpose === 'leadbeoordeling' ? 'Make.com (oorspronkelijke leadbeoordelaar) → Claude (Anthropic)' : claudeVia(cfg) === 'make' ? 'Make.com (AI-route) → Claude (ingebouwd in Make)' : `Claude (Anthropic, model ${cfg.anthropicModel})`,
       configured: purpose === 'leadbeoordeling' ? makeConfigured(cfg) : claudeConfigured(cfg),
     });
   });
@@ -409,7 +409,7 @@ export function createApp(cfg: AppConfig, store: Store, opts: { catalog?: Catalo
     if (!claudeConfigured(cfg)) return res.status(409).json({ error: PREP_NOT_CONFIGURED });
     const a = leadView(l).assessment;
     const ctx = assessmentContext(a?.result ?? null, a?.classification ?? null);
-    let raw: unknown, model = cfg.anthropicModel;
+    let raw: unknown, model = aiModelLabel(cfg);
     try {
       ({ raw, model } = await generatePrep(cfg, buildPrepPrompt(p.payload, ctx, catalog)));
     } catch (e: any) {

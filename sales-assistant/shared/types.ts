@@ -265,6 +265,7 @@ export interface PublicConfig {
   /** Claude (opzoeken bedrijfsinformatie en gespreksvoorbereiding) is ingesteld. */
   claudeConfigured: boolean;
   claudeModel: string;
+  claudeVia?: 'anthropic' | 'make' | 'none';
   catalogItems: number;
   retentionDays: number;
   /** Eenmalige melding: de praktijkcase kan voorbeeldcontactgegevens bevatten. */

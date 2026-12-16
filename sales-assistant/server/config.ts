@@ -23,13 +23,21 @@ export interface AppConfig {
   anthropicModel: string;
   /** Alleen voor tests (lokale nep-API); leeg = officiële Anthropic API. */
   anthropicBaseUrl: string;
+  /** Zonder Anthropic-sleutel: Claude-taken via de AI-route van het Make-scenario (Claude ingebouwd in Make). */
+  makeAiEnabled: boolean;
+  /** Alleen voor tests: websites op localhost mogen worden opgehaald. */
+  allowLocalFetch: boolean;
   retentionDays: number;
   practiceCaseNotice: boolean;
 }
 
 /** Leadbeoordeling via het Make-scenario is ingesteld. */
 export const makeConfigured = (c: AppConfig) => !!(c.makeWebhookUrl && c.makeWebhookSecret);
-export const claudeConfigured = (c: AppConfig) => !!c.anthropicApiKey;
+/** Waarlangs Claude-taken (opzoeken, gespreksvoorbereiding) lopen. */
+export const claudeVia = (c: AppConfig): 'anthropic' | 'make' | 'none' => (c.anthropicApiKey ? 'anthropic' : c.makeAiEnabled && makeConfigured(c) ? 'make' : 'none');
+export const claudeConfigured = (c: AppConfig) => claudeVia(c) !== 'none';
+/** Naam van het model zoals de gebruiker die ziet. */
+export const aiModelLabel = (c: AppConfig) => (claudeVia(c) === 'make' ? 'Claude via Make' : c.anthropicModel);
 
 const env = (k: string, d = '') => (process.env[k] ?? d).trim();
 
@@ -55,6 +63,8 @@ export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     anthropicApiKey: env('ANTHROPIC_API_KEY'),
     anthropicModel: env('ANTHROPIC_MODEL', 'claude-opus-5-5'),
     anthropicBaseUrl: '',
+    makeAiEnabled: env('MAKE_AI', 'true') !== 'false',
+    allowLocalFetch: false,
     retentionDays: Number(env('RETENTION_DAYS', '180')) || 180,
     practiceCaseNotice: env('PRACTICE_CASE_NOTICE', 'true') !== 'false',
     ...overrides,
