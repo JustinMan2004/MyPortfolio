@@ -63,7 +63,7 @@ export function AiSendDialog({ leads, purpose, onClose, onDone }: { leads: LeadV
             : 'De Claude-koppeling is nog niet ingesteld. Er wordt geen voorbereiding gemaakt.'} Zie Instellingen → Koppelingen.
         </Alert>
       )}
-      {preview?.configured && <p className="text-xs text-slate-600">{purpose === 'leadbeoordeling' ? 'Make roept Claude aan voor de classificatie en rekent de score met de vaste regels; de app rekent dezelfde regels na. Dit kost Make-operaties en Claude-tokens.' : 'Claude maakt de voorbereiding op basis van het klantprofiel en de leadbeoordeling. Dit kost Claude-tokens.'}</p>}
+      {preview?.configured && <p className="text-xs text-slate-600">{purpose === 'leadbeoordeling' ? 'Make roept Claude aan voor de classificatie en rekent de score met de vaste regels; de app rekent dezelfde regels na. Dit kost Make-operaties en Claude-tokens.' : `Claude maakt de voorbereiding op basis van het klantprofiel en de leadbeoordeling. ${preview.destination.includes('Make') ? 'Dit loopt via Make en kost Make-tegoed.' : 'Dit kost Claude-tokens.'}`}</p>}
       {error && <Alert tone="error">{error}</Alert>}
       {blocked.length > 0 && (
         <Alert tone="privacy" title={`Mogelijke persoonsgegevens gevonden bij ${blocked.length} lead(s)`}>

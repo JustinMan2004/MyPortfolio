@@ -202,7 +202,7 @@ function ResearchBox({ lead, configured, busy, onResearch }: { lead: LeadView; c
   return (
     <Card tone="source" title="Openbare bedrijfsinformatie" icon={<Globe size={18} aria-hidden />}
       actions={configured && <Button variant="ghost" icon={<Search size={14} aria-hidden />} disabled={running} onClick={() => onResearch()}>{rs ? 'Opnieuw opzoeken' : 'Opzoeken'}</Button>}>
-      {running && <Spinner label="Openbare informatie wordt opgezocht (Claude met webzoekfunctie)…" />}
+      {running && <Spinner label="Openbare informatie wordt opgezocht…" />}
       {!configured && !rs && <p className="text-sm text-slate-600">Automatisch opzoeken is pas mogelijk als de Claude-koppeling is ingesteld. Je kunt de gegevens ook zelf invullen via Bewerken.</p>}
       {configured && !rs && !running && <p className="text-sm text-slate-600">Zoek openbare informatie op (website, branche, omvang, assortiment). Alleen bedrijfsnaam, website en land worden verstuurd; lege velden worden aangevuld, niets wordt overschreven.</p>}
       {rs && !running && (
