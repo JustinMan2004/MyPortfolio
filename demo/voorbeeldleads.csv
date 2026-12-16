@@ -1,0 +1,25 @@
+﻿id;bedrijfsnaam;branche;land;type klant;omvang;website;opmerking;bron;contactpersoon;e-mail;telefoon;notities
+D-01;Noordkade Foodservice B.V.;Foodservice-groothandel;Nederland;Groothandel;6 vestigingen, ongeveer 2.400 horecaklanten;noordkade-foodservice.example;"Levert vlees, kip en diepvries aan horeca; eigen distributie.";Fictieve beurslijst;J. Voorbeeld (fictief);inkoop@noordkade-foodservice.example;+31 20 000 0000;Demoscenario: Interessante lead
+D-02;Gevogelte Import Rijnmond;Import en distributie van gevogelte;Nederland;Vleeshandel;2 koelhuizen, 350 klanten;gevogelte-rijnmond.example;Importeur van gevogelte en diepvrieskip.;Fictieve beurslijst;;;;
+D-03;Brasserie De Oude Haven;Restaurant;Nederland;Horeca;1 restaurant;oudehaven-brasserie.example;Klein restaurant met lunchkaart.;Fictieve website;;;;Demoscenario: Minder interessante lead
+D-04;Fietsenhuis Kortrijk;Fietsen en onderdelen;België;Retail;3 winkels;fietsenhuis-kortrijk.example;Verkoopt fietsen en accessoires.;Fictieve website;;;;Demoscenario: Knock-out (geen voeding)
+D-05;Delimarkt Zuid;;Duitsland;;;;;Fictief visitekaartje;;;;Demoscenario: Onvoldoende informatie
+D-06;Hotelgroep Alpenblick;Hotels en catering;Zwitserland;Horeca;;alpenblick-hotels.example;Hotelketen met eigen restaurants.;Fictieve beurslijst;;;;Demoscenario: Ontbrekende gegevens (omvang)
+D-07;Mercado Sol Distribución S.L.;Cash & carry;Spanje;Groothandel;14 vestigingen;mercadosol.example;Breed foodassortiment inclusief vers vlees.;Fictieve beurslijst;;;;
+D-08;Kwartier Supermarkten;Supermarktketen;België;Retail;42 winkels;kwartier-super.example;Regionale supermarktketen met vleesafdeling.;Fictieve website;;;;
+D-09;Burgerij Snackketen;Fastfood;Polen;Horeca;25 restaurants;burgerij-snack.example;Fastfoodketen met kipburgers en wraps.;Fictieve beurslijst;;;;
+D-10;Lakeside Catering Ltd;Catering;Verenigd Koninkrijk;Horeca;1 centrale keuken, 120 klanten;lakeside-catering.example;Bedrijfscatering voor kantoren.;Fictieve website;;;;
+D-11;Drogisterij Lindeboom;Drogisterij;Nederland;Retail;9 winkels;lindeboom-drogist.example;Verzorging en een klein schap snacks.;Fictieve website;;;;
+D-12;Maaltijdfabriek Oost;Producent kant-en-klaarmaaltijden;Nederland;Industrie;1 productielocatie, 60 klanten;maaltijdfabriek-oost.example;Produceert maaltijden met kip voor retail.;Fictieve beurslijst;;;;
+D-13;Adriatic Foods d.o.o.;Foodservice-distributeur;Kroatië;Groothandel;3 depots, 900 klanten;adriatic-foods.example;Distributeur voor hotels aan de kust.;Fictieve beurslijst;;;;
+D-14;Slagerij en Traiteur Vermeulen;Slagerij;België;Retail;1 winkel;traiteur-vermeulen.example;Ambachtelijke slagerij met traiteur.;Fictieve website;;;;
+D-15;Nordic Grill Restaurants;Restaurantketen;Zweden;Horeca;8 restaurants;nordic-grill.example;Grillrestaurants met kip op de kaart.;Fictieve beurslijst;;;;
+D-16;Sportpunt Alkmaar;Sportartikelen;Nederland;Retail;2 winkels;sportpunt-alkmaar.example;;Fictieve website;;;;
+D-17;Eurofrost Logistik GmbH;Diepvriesgroothandel;Duitsland;Groothandel;4 vestigingen, 1.500 klanten;eurofrost-logistik.example;Levert diepvries aan horeca en instellingen. Contactpersoon: Pieter Voorbeeld, tel. 06-12345678, pieter@eurofrost-logistik.example;Fictieve beurslijst;;;;Demoscenario: Fictieve contactgegevens in vrije tekst (moeten gefilterd worden)
+D-18;Tapas Bar La Plaza;Tapasbar;Spanje;Horeca;2 locaties;laplaza-tapas.example;;Fictieve website;;;;
+D-19;Marché Frais Distribution;Groothandel vers;Frankrijk;Groothandel;11 vestigingen;marchefrais.example;Vers vlees, gevogelte en zuivel voor restaurants.;Fictieve beurslijst;;;;Demoscenario: Menselijke correctie
+D-20;Stadskantine Utrecht;Bedrijfsrestaurant;Nederland;Horeca;1 locatie;stadskantine.example;Lunch voor medewerkers van één kantoorgebouw.;Fictieve website;;;;
+D-21;Balkan Meat Trade;Vleesgroothandel;Servië;Vleeshandel;1 magazijn, 200 klanten;balkan-meat.example;Handel in vlees en gevogelte.;Fictieve beurslijst;;;;Demoscenario: Gesprek voorbereid
+D-22;Noordkade Foodservice BV;Foodservice-groothandel;Nederland;Groothandel;6 vestigingen;https://www.noordkade-foodservice.example/;Dubbele invoer van D-01.;Fictieve beurslijst;;;;Demoscenario: Dubbele lead
+;;;;;;;;;;;;
+D-23;;Groothandel;Nederland;;;geen-geldige-website;Regel zonder bedrijfsnaam (moet als fout worden gemeld);Fictief;;;;

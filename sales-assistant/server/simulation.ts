@@ -8,7 +8,7 @@ import type { Classification } from '../shared/types';
 const has = (t: string, re: RegExp) => re.test(t);
 
 function firstNumber(t: string, words: string): number | null {
-  const re = new RegExp(`(\\d[\\d.]*)\\s*(?:\\w+\\s)?(?:${words})`, 'i');
+  const re = new RegExp(`(\\d[\\d.]*)\\s*(?:\\w+\\s)?\\w*(?:${words})`, 'i');
   const m = t.match(re);
   return m ? Number(m[1].replace(/\./g, '')) : null;
 }

@@ -5,14 +5,13 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import type { AppConfig } from './config';
 import type { PrepContent } from '../shared/types';
 
 export interface CatalogItem { artikelnummer: string; naam: string; groep: string; maat: string; verpakking?: string }
 
 export function loadCatalog(file?: string): CatalogItem[] {
-  const f = file ?? path.join(path.dirname(fileURLToPath(import.meta.url)), 'config', 'catalogus.json');
+  const f = file ?? path.resolve(process.env.CATALOG_FILE || 'server/config/catalogus.json');
   try {
     const j = JSON.parse(fs.readFileSync(f, 'utf8'));
     const arr = Array.isArray(j) ? j : j.artikelen;
