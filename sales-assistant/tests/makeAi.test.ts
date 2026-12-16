@@ -57,6 +57,11 @@ describe('Claude via Make (zonder eigen Anthropic-sleutel)', () => {
     expect(n.info.ontbrekend).toEqual(['website']);
     const d = (await u().post('/api/research', { naam: 'Dood', website: site.url + '/bestaat-niet' })).body;
     expect(d.info.status).toBe('niet_gevonden');
+    const before = s.make!.state.received.length;
+    const b = (await u().post('/api/research', { naam: 'Beveiligd', website: site.url + '/beveiligd' })).body;
+    expect(b.info.status).toBe('niet_gevonden');
+    expect(b.info.toelichting).toMatch(/beveiligingscontrole/);
+    expect(s.make!.state.received.length).toBe(before);
   });
 
   it('MA4 gespreksvoorbereiding via Make; CRM gaat niet mee', async () => {

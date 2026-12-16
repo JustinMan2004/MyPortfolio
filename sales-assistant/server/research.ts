@@ -7,7 +7,7 @@
 import type { AppConfig } from './config';
 import { askClaude, askViaMake, parseJsonFromText } from './claude';
 import { claudeVia } from './config';
-import { readWebsite, type WebPage } from './website';
+import { readWebsiteDetailed, type WebPage } from './website';
 import type { CompanyFields, ResearchCandidate, ResearchInfo } from '../shared/types';
 import { redactText, scanText } from '../shared/privacy';
 
@@ -141,8 +141,14 @@ async function researchViaMake(cfg: AppConfig, q: ResearchQuery): Promise<Resear
     try { site = String((parseJsonFromText(ans.text) as any)?.website ?? '').trim(); } catch { site = ''; }
     if (!site) return notFound('De website van dit bedrijf is niet bekend. Vul de website in en zoek opnieuw.', ['website']);
   }
-  const pages = await readWebsite(site, { allowLocal: cfg.allowLocalFetch });
-  if (!pages.length) return notFound(`De website ${site} kon niet worden gelezen. Controleer het adres of vul de gegevens handmatig in.`, ['website']);
+  const { pages, problem } = await readWebsiteDetailed(site, { allowLocal: cfg.allowLocalFetch });
+  if (!pages.length) {
+    const why = problem === 'beveiligd'
+      ? `De website ${site} laat alleen bezoekers met een browser toe (beveiligingscontrole), dus de app kan hem niet lezen. Controleer of het adres klopt; zo ja, vul de gegevens dan handmatig in.`
+      : problem === 'ongeldig' ? `"${site}" is geen geldig webadres.`
+      : `De website ${site} kon niet worden gelezen. Controleer het adres (spelling) of vul de gegevens handmatig in.`;
+    return notFound(why, ['website']);
+  }
   const ans = await askViaMake(cfg, SYSTEM, buildResearchPrompt({ ...q, website: site }, pages));
   const outcome = normalizeResearch(parseJsonFromText(ans.text), pages.map((p) => p.url), ans.model);
   if (outcome.profile && !outcome.profile.company.website) outcome.profile.company.website = site;

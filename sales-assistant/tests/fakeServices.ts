@@ -55,6 +55,7 @@ export async function startFakeWebsite() {
     state.hits.push(req.url ?? '');
     res.setHeader('content-type', 'text/html; charset=utf-8');
     if (req.url === '/') return res.end('<html><head><title>Testbedrijf Groothandel</title><script>var x=1;</script></head><body><h1>Testbedrijf</h1><p>Foodservice-groothandel met 6 vestigingen.</p><a href="/over-ons">Over ons</a><a href="/vacatures/kok">Vacature</a><a href="https://elders.example/over">Extern</a></body></html>');
+    if (req.url === '/beveiligd') return res.end('<html><body><h1>Verification Required</h1><p>Checking if you\'re a real user... Enable JavaScript to continue.</p></body></html>');
     if (req.url === '/over-ons') return res.end('<html><body><p>' + 'Wij leveren vers vlees, gevogelte en diepvries aan 2.400 horecaklanten in Nederland. '.repeat(5) + '</p></body></html>');
     res.statusCode = 404; res.end('niet gevonden');
   });

@@ -108,12 +108,20 @@ function relevantLinks(html: string, base: string): string[] {
   return out;
 }
 
-/** Haalt de homepage en maximaal 3 relevante subpagina's op. Lege lijst als de site niet bereikbaar is. */
-export async function readWebsite(website: string, opts: { allowLocal?: boolean } = {}): Promise<WebPage[]> {
+/** Herkent een beveiligings- of verificatiepagina (bot-controle) in plaats van echte inhoud. */
+export function looksLikeBotCheck(text: string): boolean {
+  return text.length < 2000 && /(verification required|checking if you'?re a (real user|human)|verify you are human|enable javascript|captcha|just a moment|attention required|access denied)/i.test(text);
+}
+
+export type WebsiteResult = { pages: WebPage[]; problem: '' | 'onbereikbaar' | 'beveiligd' | 'ongeldig' };
+
+/** Haalt de homepage en maximaal 3 relevante subpagina's op. */
+export async function readWebsiteDetailed(website: string, opts: { allowLocal?: boolean } = {}): Promise<WebsiteResult> {
   const start = normalizeUrl(website);
-  if (!start) return [];
+  if (!start) return { pages: [], problem: 'ongeldig' };
   const home = await fetchHtml(start, !!opts.allowLocal);
-  if (!home) return [];
+  if (!home) return { pages: [], problem: 'onbereikbaar' };
+  if (looksLikeBotCheck(htmlToText(home.html))) return { pages: [], problem: 'beveiligd' };
   const pages: WebPage[] = [{ url: home.url, text: [pageTitle(home.html), metaDescription(home.html), htmlToText(home.html)].filter(Boolean).join('\n').slice(0, MAX_PAGE_CHARS) }];
   const links = relevantLinks(home.html, home.url).slice(0, 8);
   for (const link of links) {
@@ -121,7 +129,12 @@ export async function readWebsite(website: string, opts: { allowLocal?: boolean 
     const p = await fetchHtml(link, !!opts.allowLocal);
     if (!p || pages.some((x) => x.url === p.url)) continue;
     const text = htmlToText(p.html).slice(0, MAX_PAGE_CHARS);
-    if (text.length > 200) pages.push({ url: p.url, text });
+    if (text.length > 200 && !looksLikeBotCheck(text)) pages.push({ url: p.url, text });
   }
-  return pages;
+  return { pages, problem: '' };
+}
+
+/** Lege lijst als de site niet (zinvol) te lezen is. */
+export async function readWebsite(website: string, opts: { allowLocal?: boolean } = {}): Promise<WebPage[]> {
+  return (await readWebsiteDetailed(website, opts)).pages;
 }
